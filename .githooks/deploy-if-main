@@ -1,0 +1,9 @@
+#!/bin/sh
+# main ブランチが進んだときだけ、裏で scripts/deploy-local.sh を走らせる（git は待たせない）。
+# worktree の作業ブランチでのコミットでは何もしない。
+[ "$(git rev-parse --abbrev-ref HEAD 2>/dev/null)" = main ] || exit 0
+[ -n "${FABABLES_NO_DEPLOY:-}" ] && exit 0
+TOP="$(git rev-parse --show-toplevel)"
+mkdir -p "$TOP/build"
+nohup sh "$TOP/scripts/deploy-local.sh" >>"$TOP/build/deploy.log" 2>&1 </dev/null &
+echo "fabables: main を裏でビルドしています（ログ: build/deploy.log）"

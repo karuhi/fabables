@@ -1,0 +1,26 @@
+{
+  "$schema": "../node_modules/@tauri-apps/cli/config.schema.json",
+  "productName": "Fabables",
+  "version": "0.1.0",
+  "identifier": "dev.karuhi.fabables-desktop",
+  "build": {
+    "frontendDist": "../dist",
+    "devUrl": "http://localhost:5180",
+    "beforeDevCommand": "npx vite --port 5180 --strictPort",
+    "beforeBuildCommand": "npx vite build"
+  },
+  "app": {
+    "windows": [
+      { "title": "Fabables", "width": 1320, "height": 860, "minWidth": 900, "minHeight": 560, "dragDropEnabled": true }
+    ],
+    "security": {
+      "csp": null,
+      "assetProtocol": { "enable": true, "scope": ["$HOME/Fabables/**", "$APPCACHE/**"] }
+    }
+  },
+  "bundle": {
+    "active": true,
+    "targets": ["app", "dmg", "nsis"],
+    "icon": ["icons/32x32.png", "icons/128x128.png", "icons/128x128@2x.png", "icons/icon.icns", "icons/icon.ico"]
+  }
+}

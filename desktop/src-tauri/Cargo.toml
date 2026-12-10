@@ -1,0 +1,41 @@
+[package]
+name = "fabables"
+version = "0.1.0"
+edition = "2021"
+license = "MIT"
+
+[lib]
+name = "fabables_lib"
+crate-type = ["staticlib", "cdylib", "rlib"]
+
+[build-dependencies]
+tauri-build = { version = "2", features = [] }
+
+[dependencies]
+tauri = { version = "2.13", features = ["protocol-asset"] }
+tauri-plugin-dialog = "2"
+tauri-plugin-opener = "2"
+tauri-plugin-drag = "2.1.1"
+serde = { version = "1", features = ["derive"] }
+serde_json = "1"
+rusqlite = { version = "0.32", features = ["bundled"] }
+dirs = "5"
+zip = { version = "2", default-features = false, features = ["deflate"] }
+trash = "5"
+sha2 = "0.10"
+rayon = "1"
+reqwest = { version = "0.12", default-features = false, features = ["json", "rustls-tls"] }
+quick-xml = "0.37"
+image = { version = "0.25", default-features = false, features = ["jpeg", "png", "gif", "webp"] }
+regex = "1"
+keyring = { version = "3", features = ["apple-native", "windows-native"] }
+tokio = { version = "1", features = ["rt-multi-thread", "macros"] }
+
+[profile.release]
+lto = true
+codegen-units = 1
+strip = true
+
+# crabnebula の drag が Linux 向けに gtk 0.18 を要求し、Tauri 2.13（gtk 0.19）と衝突するので、版を上げた写しを使う（Mac / Windows のコードは同じ）
+[patch.crates-io]
+drag = { path = "vendor/drag" }

@@ -1,0 +1,70 @@
+# Fabables
+
+3D プリント用のモデル（STL / 3MF / OBJ / G-Code など）を手元のフォルダにまとめて管理する Mac / Windows アプリです。
+
+Printables や MakerWorld から落としたモデルが Downloads に散らばっていく問題を解決するために作った個人用ツールです。
+
+## できること
+
+- **ライブラリ**: モデルを `~/Fabables` にまとめ、グリッド / リスト / 詳細で一覧する。3D プレビューとサムネイル付き
+- **整理**: タグ（表記ゆれの統合、AI による整理）、入れ子のコレクション、重複の検出
+- **取り込み**: ファイルのドラッグ & ドロップ、Printables / MakerWorld の URL からモデル情報を取得
+- **印刷の記録**: G-Code の管理、印刷ログ、プリンター / フィラメントの台帳、印刷時間の見積もり
+- **Mac の Quick Look**: Finder で 3MF のサムネイルとプレビューを表示
+
+機能の詳細は [docs/features.md](docs/features.md) にあります。
+
+## 動かす
+
+必要なもの: Node.js、Rust（バージョンは `desktop/src-tauri/rust-toolchain.toml` で固定）、Mac で Quick Look 拡張まで作るなら Xcode Command Line Tools。
+
+```bash
+cd desktop
+```
+
+```bash
+npm install
+```
+
+```bash
+npm run app
+```
+
+Mac 用の `.app`（Quick Look 拡張入り）はリポジトリ直下で作れます。`build/Fabables.app` ができます。
+
+```bash
+sh scripts/bundle.sh
+```
+
+ビルドや開発の詳しい手順は [docs/development.md](docs/development.md) にあります。
+
+## リポジトリの構成
+
+| フォルダ | 中身 |
+|---|---|
+| `desktop/` | アプリ本体（Tauri 2 + React + MUI + three.js） |
+| `QuickLook/` | 3MF の Quick Look 拡張（Swift / SceneKit） |
+| `scripts/` | ビルド・アイコン生成・ローカル CI のスクリプト |
+| `docs/` | 開発者向けドキュメント（[目次](docs/README.md)） |
+
+## なぜ Tauri + React か
+
+もとは SwiftUI + SwiftData の Mac 専用アプリでした。Windows でも使うために作り直すとき、Flutter と比べてこちらを選びました。
+
+- 中心機能の 3D プレビューを three.js の既製ローダーでそのまま作れる。Flutter には実用的な 3D 表示の部品がなかった
+- `.app` が小さい（約 11MB。Flutter は約 45MB）
+- Quick Look 拡張は Apple の仕組みなので、どの技術でも Swift のまま残る
+
+## 外部サービスについて
+
+- Fabables は非公式のツールで、Printables（Prusa Research）や MakerWorld（Bambu Lab）とは関係ありません。各名称は各社の商標です。
+- URL を貼ったときだけ、その 1 件のモデル情報とカバー画像 1 枚を取得します。巡回や一括取得はせず、モデルファイルもダウンロードしません。「モデルを探す」は既定のブラウザで Google 検索を開くだけです。
+- 取得には公式ドキュメントの無い API を使っているため、予告なく動かなくなることがあります。
+- 使うときは各サイトの利用規約と各モデルのライセンスに従ってください。取得した情報や画像の権利は作者とサイトにあります。再配布はしないでください。
+- AI によるタグ整理には Anthropic API キーが必要です。
+
+詳しくは [docs/integrations.md](docs/integrations.md) を見てください。
+
+## ライセンス
+
+[MIT](LICENSE)
