@@ -1,0 +1,82 @@
+# v* タグを push すると、Mac と Windows でビルドして GitHub Release の下書きを作る。
+# 中身を確かめてから、GitHub の画面で手で公開する。
+# Actions の画面から手動で動かした（workflow_dispatch）ときは、ビルドして成果物を残すだけで Release は作らない。
+# 署名: Mac はアドホック署名だけ、Windows は署名なし（docs/roadmap.md）。
+name: release
+
+on:
+  push:
+    tags: ["v*"]
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  mac:
+    runs-on: macos-latest # Apple Silicon（arm64）
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: desktop/package-lock.json
+      - uses: Swatinem/rust-cache@v2
+        with:
+          workspaces: desktop/src-tauri
+      - name: タグと package.json のバージョンが合っているか確かめる
+        if: startsWith(github.ref, 'refs/tags/')
+        run: test "v$(node -p "require('./desktop/package.json').version")" = "$GITHUB_REF_NAME"
+      - name: .app を作る（Quick Look 拡張入り）
+        run: sh scripts/bundle.sh
+      - name: .dmg にまとめる
+        run: |
+          VERSION="$(node -p "require('./desktop/package.json').version")"
+          STAGE="$(mktemp -d)"
+          cp -R build/Fabables.app "$STAGE/"
+          ln -s /Applications "$STAGE/Applications"
+          hdiutil create -volname Fabables -srcfolder "$STAGE" -ov -format UDZO "build/Fabables_${VERSION}_mac_arm64.dmg"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: mac
+          path: build/*.dmg
+
+  windows:
+    runs-on: windows-latest
+    defaults:
+      run:
+        shell: bash
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: desktop/package-lock.json
+      - uses: Swatinem/rust-cache@v2
+        with:
+          workspaces: desktop/src-tauri
+      - name: インストーラーを作る
+        working-directory: desktop
+        run: |
+          npm ci
+          npx tauri build --bundles nsis
+      - uses: actions/upload-artifact@v4
+        with:
+          name: windows
+          path: desktop/src-tauri/target/release/bundle/nsis/*.exe
+
+  release:
+    if: startsWith(github.ref, 'refs/tags/')
+    needs: [mac, windows]
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          path: dist
+          merge-multiple: true
+      - name: Release の下書きを作る
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh release create "$GITHUB_REF_NAME" dist/* --repo "$GITHUB_REPOSITORY" --draft --generate-notes --title "Fabables $GITHUB_REF_NAME"

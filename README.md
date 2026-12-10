@@ -23,9 +23,30 @@ Printables や MakerWorld から落としたモデルが Downloads に散らば�
 
 スクショのモデルはすべて [scripts/make-demo.py](scripts/make-demo.py) で生成したデモ用のデータです。
 
+## インストール
+
+[Releases](https://github.com/karuhi/fabables/releases/latest) から入れられます。
+
+| OS | ファイル |
+|---|---|
+| Mac（Apple Silicon、macOS 14 以降） | `Fabables_<バージョン>_mac_arm64.dmg` |
+| Windows（64bit） | `Fabables_<バージョン>_x64-setup.exe` |
+
+どちらも開発者証明書で署名していないので、初回だけ OS の警告が出ます。
+
+**Mac**: `.dmg` を開いて `Fabables.app` を「アプリケーション」へドラッグし、起動します。「開けません」と出たら、システム設定 →「プライバシーとセキュリティ」の下の方にある「このまま開く」を押してください。「壊れているため開けません」と出る場合は、ターミナルで次を実行してから開き直します。
+
+```bash
+xattr -cr /Applications/Fabables.app
+```
+
+**Windows**: インストーラーを実行して「Windows によって PC が保護されました」と出たら、「詳細情報」→「実行」を押してください。
+
+Intel Mac 向けのビルドはまだありません。[ソースから動かす](#動かす)ことはできます。
+
 ## 動かす
 
-必要なもの: Node.js、Rust（バージョンは `desktop/src-tauri/rust-toolchain.toml` で固定）、Mac で Quick Look 拡張まで作るなら Xcode Command Line Tools。
+ソースからビルドして動かす手順です。必要なもの: Node.js、Rust（バージョンは `desktop/src-tauri/rust-toolchain.toml` で固定）、Mac で Quick Look 拡張まで作るなら Xcode Command Line Tools。
 
 ```bash
 cd desktop

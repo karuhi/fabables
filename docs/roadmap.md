@@ -28,10 +28,11 @@
 
 ### 配布とビルド
 
-- Mac の `.app` はアドホック署名だけで、開発者証明書での署名と公証をしていません。Windows のインストーラーもコード署名していません。
+- Mac の `.app` はアドホック署名だけで、開発者証明書での署名と公証をしていません。Windows のインストーラーもコード署名していません。そのため配布物を初回に開くとき、OS の警告を手で回避する必要があります（README の「インストール」）。
+- 配布する Mac 版は Apple Silicon（arm64）だけです。Intel Mac 向けとユニバーサルバイナリはありません。
 - 自動アップデートはありません。
 - Quick Look 拡張は Mac 専用で、macOS 14 以降向けです。`npm run bundle` の出力には入りません。
 - ビルド補助のスクリプトとローカル CI は Mac 専用です。
-- バージョン番号（`0.1.0`）が `package.json`・`tauri.conf.json`・`Cargo.toml`・`scripts/build-quicklook.sh` に別々に書かれています。
+- `Cargo.toml` のバージョンは `package.json` と連動していません（配布物には `package.json` のバージョンが使われます）。
 - 画面側（TypeScript）の自動テストはありません。
 - 開発ビルドも普段使いのデータを読み書きします（[development.md](development.md#データはビルドをまたいで共有される)）。
