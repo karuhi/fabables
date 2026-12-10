@@ -655,9 +655,20 @@ fn app_info(state: S) -> AppInfo {
 // ---------- 起動 ----------
 
 fn setup(app: &tauri::App) -> R<()> {
-    let data = app.path().app_data_dir().s()?;
-    let cache = app.path().app_cache_dir().s()?;
-    let root = dirs::home_dir().ok_or("ホームフォルダが見つかりません")?.join("Fabables");
+    // FABABLES_HOME を指定すると、ライブラリ・DB・キャッシュをすべてその下に置く（スクショ用のデモなど。普段のデータには触れない）
+    let (data, cache, root) = match std::env::var_os("FABABLES_HOME") {
+        Some(home) => {
+            let home = PathBuf::from(home);
+            // 画像とサムネイルを asset プロトコルで読めるように（tauri.conf.json の scope は ~/Fabables と $APPCACHE だけ）
+            app.asset_protocol_scope().allow_directory(&home, true).s()?;
+            (home.clone(), home.join("cache"), home.join("library"))
+        }
+        None => (
+            app.path().app_data_dir().s()?,
+            app.path().app_cache_dir().s()?,
+            dirs::home_dir().ok_or("ホームフォルダが見つかりません")?.join("Fabables"),
+        ),
+    };
     std::fs::create_dir_all(&root).s()?;
     let db_path = data.join("fabables.sqlite");
     let conn = db::open(&db_path)?;
