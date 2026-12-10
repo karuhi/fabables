@@ -6,6 +6,7 @@ cd "$(dirname "$0")/.."
 APP="$1"
 SDK="$(xcrun --show-sdk-path)"
 UTI=org.3mfconsortium.3mf
+VERSION="$(sed -n 's/^  "version": "\(.*\)",$/\1/p' desktop/package.json)"
 ENT="$(mktemp -t fabables-ql).plist"
 cat > "$ENT" <<'PLIST'
 <?xml version="1.0" encoding="UTF-8"?>
@@ -34,7 +35,7 @@ build_appex() {
   <key>CFBundleIdentifier</key><string>dev.karuhi.fabables.$NAME</string>
   <key>CFBundleExecutable</key><string>$NAME</string>
   <key>CFBundlePackageType</key><string>XPC!</string>
-  <key>CFBundleShortVersionString</key><string>0.1.0</string>
+  <key>CFBundleShortVersionString</key><string>$VERSION</string>
   <key>CFBundleVersion</key><string>1</string>
   <key>LSMinimumSystemVersion</key><string>14.0</string>
   <key>NSExtension</key><dict>

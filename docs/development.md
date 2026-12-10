@@ -116,6 +116,28 @@ npm run bundle
 
 `tauri.conf.json` の `bundle.targets` は `["app", "dmg", "nsis"]` で、Windows では NSIS インストーラーが `desktop/src-tauri/target/release/bundle/nsis/` にできます。コード署名はしていません。
 
+## リリースする
+
+GitHub Actions（[.github/workflows/release.yml](../.github/workflows/release.yml)）が、`v*` タグの push でビルドして Release の下書きを作ります。
+
+1. バージョンを上げる。バージョンは `desktop/package.json` にだけ書きます（`tauri.conf.json` と Quick Look 拡張の Info.plist はここを読む）。
+
+   ```bash
+   npm --prefix desktop version 0.2.0 --no-git-tag-version
+   ```
+
+2. コミットして main に入れ、タグを push する。タグは `v` + package.json のバージョンにします（合っていないとワークフローが止まる）。
+
+   ```bash
+   git tag v0.2.0 && git push origin v0.2.0
+   ```
+
+3. Actions が終わると Release の下書きに `Fabables_<バージョン>_mac_arm64.dmg`（Quick Look 拡張入り）と `Fabables_<バージョン>_x64-setup.exe` が付きます。ダウンロードして起動を確かめ、リリースノートを直してから公開します。
+
+Actions の画面から release ワークフローを手で動かすと、ビルドだけして成果物を Actions に残します（Release は作りません）。タグを打つ前の確認に使えます。
+
+Mac 版は `macos-latest`（Apple Silicon）でビルドするので arm64 だけです。署名はアドホック、Windows は署名なしです（[roadmap.md](roadmap.md)）。
+
 ## テスト
 
 Rust の単体テストがあります。
