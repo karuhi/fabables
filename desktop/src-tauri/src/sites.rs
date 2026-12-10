@@ -22,9 +22,11 @@ pub struct PageInfo {
     pub image_urls: Vec<String>,
 }
 
+/// ブラウザを装わず、何者かと連絡先（リポジトリ）を名乗る。ブラウザ風の UA は Cloudflare に弾かれる。
+const USER_AGENT: &str = "Fabables/1.0 (+https://github.com/karuhi/fabables)";
+
 fn client() -> R<reqwest::Client> {
-    // ブラウザ風の UA は Cloudflare に弾かれるので素朴な UA で送る
-    reqwest::Client::builder().user_agent("Fabables/1.0").timeout(std::time::Duration::from_secs(20)).build().s()
+    reqwest::Client::builder().user_agent(USER_AGENT).timeout(std::time::Duration::from_secs(20)).build().s()
 }
 
 fn re(cell: &'static OnceLock<Regex>, pat: &str) -> &'static Regex {
@@ -221,5 +223,18 @@ mod tests {
         assert_eq!(millimeters(&[0.15, 0.28, 0.15]), "0.15 / 0.28mm");
         assert_eq!(millimeters(&[0.4]), "0.4mm");
         assert_eq!(plain_text("<p>a&amp;b</p><p></p><ul><li>x</li></ul>"), "a&b\n\n・x");
+    }
+
+    /// 実際に各サイトへ 1 件ずつ取りに行く。UA や API の変更を確かめるときに手で動かす:
+    /// cargo test --lib sites::tests::live_fetch -- --ignored
+    #[tokio::test]
+    #[ignore]
+    async fn live_fetch() {
+        let p = fetch("https://www.printables.com/model/3161-3d-benchy").await.unwrap();
+        assert_eq!(p.id, "3161");
+        assert!(!p.name.is_empty() && !p.image_urls.is_empty());
+        let m = fetch("https://makerworld.com/en/models/19535").await.unwrap();
+        assert_eq!(m.id, "19535");
+        assert!(!m.name.is_empty() && !m.image_urls.is_empty());
     }
 }

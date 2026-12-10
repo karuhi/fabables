@@ -98,7 +98,8 @@ ZIP の名前が `名前 - 1234567` の形のときに、この番号を Printab
 
 ### 共通
 
-- どちらも User-Agent は `Fabables/1.0` です（ブラウザ風の UA は Cloudflare に弾かれるため）。タイムアウトは 20 秒です。
+- どちらも User-Agent は `Fabables/1.0 (+https://github.com/karuhi/fabables)` です。ブラウザを装わず、アプリ名と連絡先を名乗ります（ブラウザ風の UA は Cloudflare に弾かれます）。タイムアウトは 20 秒です。
+- 実際に取れるかは `desktop/src-tauri` で `cargo test --lib sites::tests::live_fetch -- --ignored` を実行すると確かめられます。各サイトに 1 件ずつ取りに行きます。
 - 画像は一時フォルダにダウンロードしてから、通常の取り込みと同じ処理でモデルの `images/` に入れ、一時フォルダを消します。
 - 取得はユーザーが「ページの情報を取り込む」を押したときに 1 件ずつ行うだけで、定期的な取得や一括の取得はしません。
 
