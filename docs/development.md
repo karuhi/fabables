@@ -91,6 +91,22 @@ swift scripts/make-icon.swift
 
 AppKit で 1024px の元画像を描き、`npx tauri icon` で `desktop/src-tauri/icons/` の各サイズを作り直します。
 
+## デモ用ライブラリ（スクショ用）
+
+README のスクショは、普段のデータではなくデモ用のライブラリで撮ります。モデルの形はスクリプトで生成するので、権利の心配なく公開できます。
+
+```bash
+python3 scripts/make-demo.py
+```
+
+`build/demo` にライブラリと DB ができます。環境変数 `FABABLES_HOME` を指定して起動すると、ライブラリ・DB・キャッシュをすべてその下から読み書きし、`~/Fabables` と普段の DB には触れません。
+
+```bash
+FABABLES_HOME="$PWD/build/demo" npm --prefix desktop run app
+```
+
+画面操作ツールでウィンドウを撮るときは、普段使いの Fabables を終了しておきます（同じ bundle ID のため区別できません）。
+
 ## Windows のインストーラーを作る
 
 ```bash
