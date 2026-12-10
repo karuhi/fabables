@@ -319,10 +319,10 @@ fn three_mf(path: &Path) -> R<Vec<Part>> {
     let mut files: HashMap<String, ModelFile> = HashMap::new();
     for i in 0..archive.len() {
         let mut entry = archive.by_index(i).s()?;
-        if !entry.name().to_lowercase().ends_with(".model") {
+        let name = entry.name().s()?.trim_start_matches('/').to_string();
+        if !name.to_lowercase().ends_with(".model") {
             continue;
         }
-        let name = entry.name().trim_start_matches('/').to_string();
         let mut data = vec![];
         entry.read_to_end(&mut data).s()?;
         files.insert(name, parse_model(&data));
@@ -461,5 +461,22 @@ mod tests {
         let b = Affine::parse(Some("0 1 0 -1 0 0 0 0 1 0 0 0")); // z 軸 90°
         let v = a.then(&b).apply([1.0, 0.0, 0.0]);
         assert!((v[0] - 10.0).abs() < 1e-5 && (v[1] - 1.0).abs() < 1e-5);
+    }
+
+    #[test]
+    fn reads_3mf_zip() {
+        use std::io::Write;
+        let model = r#"<?xml version="1.0"?><model xmlns="http://schemas.microsoft.com/3dmanufacturing/core/2015/02"><resources>
+<object id="1" type="model"><mesh><vertices><vertex x="0" y="0" z="0"/><vertex x="1" y="0" z="0"/><vertex x="0" y="1" z="0"/></vertices>
+<triangles><triangle v1="0" v2="1" v3="2"/></triangles></mesh></object></resources><build><item objectid="1"/></build></model>"#;
+        let path = std::env::temp_dir().join(format!("fabables-test-{}.3mf", std::process::id()));
+        let mut w = zip::ZipWriter::new(fs::File::create(&path).unwrap());
+        w.start_file("3D/3dmodel.model", zip::write::SimpleFileOptions::default()).unwrap();
+        w.write_all(model.as_bytes()).unwrap();
+        w.finish().unwrap();
+        let parts = three_mf(&path);
+        fs::remove_file(&path).ok();
+        let tris: usize = parts.unwrap().iter().map(|p| p.tris.len() / 9).sum();
+        assert_eq!(tris, 1);
     }
 }
