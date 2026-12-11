@@ -1,0 +1,43 @@
+name: バグ報告 / Bug report
+description: 思ったとおりに動かないところを教えてください
+labels: ["bug"]
+body:
+  - type: markdown
+    attributes:
+      value: 報告ありがとうございます。日本語でも英語でも大丈夫です。
+  - type: textarea
+    id: what
+    attributes:
+      label: 何が起きたか
+      description: 期待した動きと、実際の動き
+    validations:
+      required: true
+  - type: textarea
+    id: steps
+    attributes:
+      label: 再現手順
+      placeholder: |
+        1. STL を 1 つドラッグ & ドロップする
+        2. 詳細を開く
+        3. ...
+  - type: input
+    id: version
+    attributes:
+      label: Fabables のバージョン
+      placeholder: 0.1.0
+  - type: dropdown
+    id: os
+    attributes:
+      label: OS
+      options:
+        - Mac（Apple Silicon）
+        - Mac（Intel、ソースからビルド）
+        - Windows
+        - その他
+    validations:
+      required: true
+  - type: textarea
+    id: extra
+    attributes:
+      label: スクリーンショット・ファイルなど
+      description: 再現に使ったモデルファイルを添付できる場合は、ライセンス上問題ないものだけにしてください
