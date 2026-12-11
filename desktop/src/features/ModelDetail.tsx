@@ -8,6 +8,7 @@ import AddOutlined from '@mui/icons-material/AddOutlined'
 import ArrowBack from '@mui/icons-material/ArrowBack'
 import AutoAwesomeOutlined from '@mui/icons-material/AutoAwesomeOutlined'
 import Check from '@mui/icons-material/Check'
+import { useTranslation } from 'react-i18next'
 import CloudDownloadOutlined from '@mui/icons-material/CloudDownloadOutlined'
 import DescriptionOutlined from '@mui/icons-material/DescriptionOutlined'
 import DragIndicator from '@mui/icons-material/DragIndicator'
@@ -26,7 +27,7 @@ import WarningAmberOutlined from '@mui/icons-material/WarningAmberOutlined'
 import { api, type FileKind, type LibFile, type Model, type Tag } from '../api'
 import { useActions } from '../actions'
 import {
-  canPreview3D, compareText, findTag, fmt, guessPrintablesId, isImage, isSlicerInput, isSupportedSite, normalizeTag, STATUSES,
+  canPreview3D, compareText, findTag, fmt, guessPrintablesId, isImage, isSlicerInput, isSupportedSite, normalizeTag, STATUSES, statusLabel,
 } from '../domain'
 import { Section, Stars, TagEditor, useDialogs } from '../components/ui'
 import { AutoField, TitleField } from '../components/fields'
@@ -53,6 +54,7 @@ function useWidth() {
 }
 
 export function ModelDetail({ id }: { id: number }) {
+  const { t } = useTranslation()
   const { lib, run, openModel, notify } = useStore()
   const actions = useActions()
   const model = lib.model(id)!
@@ -63,32 +65,32 @@ export function ModelDetail({ id }: { id: number }) {
 
   const files = lib.files(id)
   const save = (fields: Partial<Model>) => run(() => api.updateModels([id], fields))
-  const addFiles = async () => actions.importPaths(await actions.pickFiles('モデルに追加するファイル（STL / 3MF / G-Code / ZIP など）'), { kind: 'model', modelId: id })
+  const addFiles = async () => actions.importPaths(await actions.pickFiles(t('detail.pickFiles')), { kind: 'model', modelId: id })
   const modelFiles = files.filter((f) => f.kind === 'model')
   const wide = width >= WIDE
 
   const left = (
     <>
       <PreviewSection model={model} height={wide ? 380 : 300} onPick={addFiles} />
-      <FileSection title="モデルファイル" kind="model" model={model} onPick={addFiles} slicer={!!slicer?.installed} />
+      <FileSection title={t('detail.modelFiles')} kind="model" model={model} onPick={addFiles} slicer={!!slicer?.installed} />
       <FileSection title="G-Code" kind="gcode" model={model} onPick={addFiles} slicer={!!slicer?.installed} />
-      {files.some((f) => f.kind === 'image') && <FileSection title="画像" kind="image" model={model} onPick={addFiles} slicer={false} />}
-      {files.some((f) => f.kind === 'other') && <FileSection title="その他" kind="other" model={model} onPick={addFiles} slicer={false} />}
+      {files.some((f) => f.kind === 'image') && <FileSection title={t('detail.images')} kind="image" model={model} onPick={addFiles} slicer={false} />}
+      {files.some((f) => f.kind === 'other') && <FileSection title={t('detail.otherFiles')} kind="other" model={model} onPick={addFiles} slicer={false} />}
     </>
   )
   const right = (
     <>
       <HeaderSection model={model} />
-      <Section title="ステータス">
+      <Section title={t('library.col.status')}>
         <ToggleButtonGroup fullWidth size="small" exclusive value={lib.status(model)} onChange={(_, v) => v && actions.setStatus([model], v)}>
-          {STATUSES.map((s) => <ToggleButton key={s.value} value={s.value}>{s.label}</ToggleButton>)}
+          {STATUSES.map((s) => <ToggleButton key={s.value} value={s.value}>{statusLabel(s.value)}</ToggleButton>)}
         </ToggleButtonGroup>
         <Stack direction="row" alignItems="center" spacing={2} sx={{ mt: 1.5 }}>
-          <Typography variant="body2" color="text.secondary" sx={{ width: 56 }}>評価</Typography>
+          <Typography variant="body2" color="text.secondary" sx={{ width: 56 }}>{t('library.col.rating')}</Typography>
           <Stars size="medium" value={model.rating} onChange={(v) => save({ rating: v })} />
           <Box sx={{ flex: 1 }} />
           {lib.status(model) === 'printed' && (
-            <TextField size="small" type="date" label="印刷日" InputLabelProps={{ shrink: true }}
+            <TextField size="small" type="date" label={t('detail.printedOn')} InputLabelProps={{ shrink: true }}
               value={model.printedAt ? new Date(model.printedAt - new Date().getTimezoneOffset() * 60000).toISOString().slice(0, 10) : ''}
               onChange={(e) => e.target.value && save({ printedAt: new Date(`${e.target.value}T12:00`).getTime() })} />
           )}
@@ -96,18 +98,18 @@ export function ModelDetail({ id }: { id: number }) {
       </Section>
       <TagsSection model={model} />
       <CollectionsSection model={model} />
-      <Section title="推奨設定">
+      <Section title={t('detail.recommended')}>
         <Box sx={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 1.5 }}>
-          {([['nozzle', 'ノズル径', '0.4mm'], ['layerHeight', '積層ピッチ', '0.2mm'], ['infill', 'インフィル', '15%'], ['perimeters', '外周', '2'], ['material', '素材', 'PLA'], ['supports', 'サポート', 'なし']] as const).map(([k, label, ex]) => (
-            <AutoField key={k} label={label} placeholder={`例: ${ex}`} InputLabelProps={{ shrink: true }} value={model[k]} onSave={(v) => save({ [k]: v })} />
+          {([['nozzle', '0.4mm'], ['layerHeight', '0.2mm'], ['infill', '15%'], ['perimeters', '2'], ['material', 'PLA'], ['supports', t('common.none')]] as const).map(([k, ex]) => (
+            <AutoField key={k} label={t(`detail.settings.${k}`)} placeholder={t('detail.example', { value: ex })} InputLabelProps={{ shrink: true }} value={model[k]} onSave={(v) => save({ [k]: v })} />
           ))}
         </Box>
       </Section>
       <EstimateSection model={model} />
       <PrintLogSection model={model} />
       <VersionsSection model={model} />
-      <Section title="メモ">
-        <AutoField multiline minRows={4} placeholder="気付いたこと・設定・改造メモなど" value={model.notes} onSave={(v) => save({ notes: v })} />
+      <Section title={t('detail.notes')}>
+        <AutoField multiline minRows={4} placeholder={t('detail.notesPlaceholder')} value={model.notes} onSave={(v) => save({ notes: v })} />
       </Section>
     </>
   )
@@ -115,26 +117,26 @@ export function ModelDetail({ id }: { id: number }) {
   return (
     <Box sx={{ display: 'flex', flexDirection: 'column', height: '100%', minHeight: 0 }}>
       <Stack direction="row" alignItems="center" spacing={1} sx={{ px: 1.5, py: 1, borderBottom: 1, borderColor: 'divider', minHeight: 56 }}>
-        <Tooltip title="戻る"><IconButton onClick={() => openModel(null)}><ArrowBack /></IconButton></Tooltip>
+        <Tooltip title={t('detail.back')}><IconButton onClick={() => openModel(null)}><ArrowBack /></IconButton></Tooltip>
         <Typography variant="subtitle1" noWrap sx={{ flex: 1, fontWeight: 600 }}>{model.name}</Typography>
-        <Tooltip title="STL / G-Code / ZIP を追加（ドロップでも OK）"><Button startIcon={<NoteAddOutlined />} onClick={addFiles}>ファイルを追加</Button></Tooltip>
-        <Tooltip title="フォルダを表示"><IconButton onClick={() => actions.reveal(modelFolder(lib.snap.root, model))}><FolderOpenOutlined /></IconButton></Tooltip>
-        <Tooltip title="共有"><IconButton onClick={(e) => setShare(e.currentTarget)}><IosShareOutlined /></IconButton></Tooltip>
+        <Tooltip title={t('detail.addFilesTooltip')}><Button startIcon={<NoteAddOutlined />} onClick={addFiles}>{t('detail.addFiles')}</Button></Tooltip>
+        <Tooltip title={t('file.reveal')}><IconButton onClick={() => actions.reveal(modelFolder(lib.snap.root, model))}><FolderOpenOutlined /></IconButton></Tooltip>
+        <Tooltip title={t('detail.share')}><IconButton onClick={(e) => setShare(e.currentTarget)}><IosShareOutlined /></IconButton></Tooltip>
         {slicer?.installed && (
           <>
-            <Tooltip title="モデルファイルをすべて Flash Studio で開く">
+            <Tooltip title={t('detail.openAllInFlashStudio')}>
               <span><IconButton disabled={!modelFiles.length} onClick={() => run(() => api.flashStudioOpen(modelFiles.filter((f) => isSlicerInput(f.fileName)).map((f) => f.path)))}><LayersOutlined /></IconButton></span>
             </Tooltip>
-            <Tooltip title="Flash Studio の書き出し先からスライス結果を取り込む"><IconButton onClick={() => actions.importFromFlashStudio(id)}><UploadOutlined /></IconButton></Tooltip>
+            <Tooltip title={t('detail.importFromFlashStudio')}><IconButton onClick={() => actions.importFromFlashStudio(id)}><UploadOutlined /></IconButton></Tooltip>
           </>
         )}
       </Stack>
       <Menu anchorEl={share} open={!!share} onClose={() => setShare(null)}>
         <MenuItem onClick={() => {
           setShare(null)
-          copyShareCard(lib, model).then(() => notify('カード画像をコピーしました（Discord などにそのまま貼れます）', 'success'), (e) => notify(`コピーできませんでした: ${e}`, 'error'))
-        }}>カード画像をコピー</MenuItem>
-        {/^https?:\/\//.test(model.url) && <MenuItem onClick={() => { setShare(null); void navigator.clipboard.writeText(model.url).then(() => notify('リンクをコピーしました', 'success')) }}>リンクをコピー</MenuItem>}
+          copyShareCard(lib, model).then(() => notify(t('detail.cardCopied'), 'success'), (e) => notify(t('detail.copyFailed', { detail: String(e) }), 'error'))
+        }}>{t('detail.copyCard')}</MenuItem>
+        {/^https?:\/\//.test(model.url) && <MenuItem onClick={() => { setShare(null); void navigator.clipboard.writeText(model.url).then(() => notify(t('detail.linkCopied'), 'success')) }}>{t('detail.copyLink')}</MenuItem>}
       </Menu>
       <Box ref={ref} sx={{ flex: 1, minHeight: 0, display: 'flex', overflow: wide ? 'hidden' : 'auto' }}>
         {wide ? (
@@ -158,6 +160,7 @@ export function ModelDetail({ id }: { id: number }) {
 // ---------- 見出し（名前・作者・URL） ----------
 
 function HeaderSection({ model }: { model: Model }) {
+  const { t } = useTranslation()
   const { lib, run } = useStore()
   const actions = useActions()
   const [importing, setImporting] = useState(false)
@@ -171,21 +174,21 @@ function HeaderSection({ model }: { model: Model }) {
         <TitleField value={model.name} onSave={(v) => save({ name: v })} />
       </Box>
       <Stack spacing={1.5} sx={{ mt: 1.5 }}>
-        <AutoField label="作者" placeholder="作者名" value={model.designer} onSave={(v) => save({ designer: v })} />
-        <AutoField label="URL" placeholder="Printables / MakerWorld のモデルページ" value={model.url} onSave={(v) => save({ url: v.trim() })}
+        <AutoField label={t('library.col.designer')} placeholder={t('detail.designerPlaceholder')} value={model.designer} onSave={(v) => save({ designer: v })} />
+        <AutoField label="URL" placeholder={t('detail.urlPlaceholder')} value={model.url} onSave={(v) => save({ url: v.trim() })}
           InputProps={{
             endAdornment: (
               <InputAdornment position="end">
                 {!url ? (
                   detected ? (
-                    <Tooltip title={`Printables ID を検出（${detected}）: URL を設定`}>
+                    <Tooltip title={t('detail.detectedId', { id: detected })}>
                       <Button size="small" onClick={() => save({ url: `https://www.printables.com/model/${detected}` })}>ID {detected}</Button>
                     </Tooltip>
-                  ) : <Tooltip title="モデルページの URL が未設定"><WarningAmberOutlined fontSize="small" color="warning" /></Tooltip>
+                  ) : <Tooltip title={t('detail.noUrl')}><WarningAmberOutlined fontSize="small" color="warning" /></Tooltip>
                 ) : (
                   <>
-                    {/^https?:\/\//.test(url) && <Tooltip title="ブラウザで開く"><IconButton size="small" onClick={() => actions.openUrl(url)}><OpenInNew fontSize="small" /></IconButton></Tooltip>}
-                    {isSupportedSite(url) && <Tooltip title="ページの情報を取り込む"><IconButton size="small" onClick={() => setImporting(true)}><CloudDownloadOutlined fontSize="small" /></IconButton></Tooltip>}
+                    {/^https?:\/\//.test(url) && <Tooltip title={t('detail.openInBrowser')}><IconButton size="small" onClick={() => actions.openUrl(url)}><OpenInNew fontSize="small" /></IconButton></Tooltip>}
+                    {isSupportedSite(url) && <Tooltip title={t('detail.importPage')}><IconButton size="small" onClick={() => setImporting(true)}><CloudDownloadOutlined fontSize="small" /></IconButton></Tooltip>}
                   </>
                 )}
               </InputAdornment>
@@ -200,6 +203,7 @@ function HeaderSection({ model }: { model: Model }) {
 // ---------- 3D プレビュー ----------
 
 function PreviewSection({ model, height, onPick }: { model: Model; height: number; onPick: () => void }) {
+  const { t } = useTranslation()
   const { lib, run } = useStore()
   const previewable = lib.files(model.id).filter((f) => f.kind === 'model' && canPreview3D(f.fileName))
   const [name, setName] = useState<string | null>(null)
@@ -216,15 +220,15 @@ function PreviewSection({ model, height, onPick }: { model: Model; height: numbe
   if (!current) {
     const none = !lib.files(model.id).some((f) => f.kind === 'model')
     return (
-      <DropZone height={height} icon={<ViewInArOutlined sx={{ fontSize: 40 }} />} title={none ? '3D ファイルをドロップ' : 'プレビューできるファイルがありません'}
-        subtitle="STL・3MF・OBJ・PLY。ZIP やフォルダもまとめて追加できます" onClick={onPick} />
+      <DropZone height={height} icon={<ViewInArOutlined sx={{ fontSize: 40 }} />} title={none ? t('detail.drop3d') : t('detail.noPreviewable')}
+        subtitle={t('detail.drop3dHint')} onClick={onPick} />
     )
   }
   return (
     <Stack spacing={1}>
       <ModelPreview path={current.path} color={color} onColor={onColor} height={height} />
       {previewable.length > 1 && (
-        <TextField select size="small" label="表示中" value={current.fileName} onChange={(e) => setName(e.target.value)}>
+        <TextField select size="small" label={t('detail.showing')} value={current.fileName} onChange={(e) => setName(e.target.value)}>
           {previewable.map((f) => <MenuItem key={f.id} value={f.fileName}>{f.fileName}</MenuItem>)}
         </TextField>
       )}
@@ -233,6 +237,7 @@ function PreviewSection({ model, height, onPick }: { model: Model; height: numbe
 }
 
 function DropZone({ height, icon, title, subtitle, onClick }: { height?: number; icon: ReactNode; title: string; subtitle?: string; onClick: () => void }) {
+  const { t } = useTranslation()
   return (
     <Stack alignItems="center" justifyContent="center" spacing={0.5} onClick={onClick} sx={{
       height, py: height ? 0 : 3, border: 2, borderStyle: 'dashed', borderColor: 'divider', borderRadius: 2, color: 'text.secondary', cursor: 'pointer',
@@ -241,7 +246,7 @@ function DropZone({ height, icon, title, subtitle, onClick }: { height?: number;
       {icon}
       <Typography variant="subtitle2">{title}</Typography>
       {subtitle && <Typography variant="caption">{subtitle}</Typography>}
-      <Typography variant="caption" color="text.disabled">またはクリックして選択</Typography>
+      <Typography variant="caption" color="text.disabled">{t('detail.orClick')}</Typography>
     </Stack>
   )
 }
@@ -253,6 +258,7 @@ const KIND_ICON: Record<FileKind, ReactNode> = {
 }
 
 function FileSection({ title, kind, model, onPick, slicer }: { title: string; kind: FileKind; model: Model; onPick: () => void; slicer: boolean }) {
+  const { t } = useTranslation()
   const { lib, run } = useStore()
   const actions = useActions()
   const files = lib.files(model.id).filter((f) => f.kind === kind).sort((a, b) => compareText(a.fileName, b.fileName))
@@ -261,9 +267,9 @@ function FileSection({ title, kind, model, onPick, slicer }: { title: string; ki
   const canDrag = kind === 'model' || kind === 'gcode'
   return (
     <Section title={<>{title} <Typography component="span" variant="body2" color="text.disabled">{files.length || ''}</Typography></>}
-      action={<Tooltip title="ファイルを追加"><IconButton size="small" onClick={onPick}><AddOutlined fontSize="small" /></IconButton></Tooltip>}>
+      action={<Tooltip title={t('detail.addFiles')}><IconButton size="small" onClick={onPick}><AddOutlined fontSize="small" /></IconButton></Tooltip>}>
       {files.length === 0 ? (
-        <DropZone icon={KIND_ICON[kind]} title={kind === 'gcode' ? 'G-Code をドロップ' : 'ファイルをドロップ'} onClick={onPick} />
+        <DropZone icon={KIND_ICON[kind]} title={kind === 'gcode' ? t('detail.dropGcode') : t('detail.dropFiles')} onClick={onPick} />
       ) : (
         <Stack divider={<Divider flexItem />}>
           {files.map((f) => (
@@ -279,29 +285,29 @@ function FileSection({ title, kind, model, onPick, slicer }: { title: string; ki
                 <Box sx={{ flex: 1, minWidth: 0 }}>
                   <Typography variant="body2" noWrap title={f.fileName}>{f.fileName}</Typography>
                   <Typography variant="caption" color="text.secondary" component="div" noWrap>
-                    {[fmt.bytes(f.size), f.printTime && `⏱ ${f.printTime}`, f.filament && `⚖ ${f.filament}`, model.thumbnailFileName === f.fileName && 'サムネイル'].filter(Boolean).join(' · ')}
+                    {[fmt.bytes(f.size), f.printTime && `⏱ ${f.printTime}`, f.filament && `⚖ ${f.filament}`, model.thumbnailFileName === f.fileName && t('detail.thumbnail')].filter(Boolean).join(' · ')}
                   </Typography>
                 </Box>
                 <IconButton size="small" onClick={(e) => setMenu({ el: e.currentTarget, file: f })}><MoreHoriz fontSize="small" /></IconButton>
               </Stack>
               {kind === 'gcode' && (
-                <AutoField variant="standard" placeholder="メモを追加（色・素材・プリンタ・結果など）" value={f.note}
+                <AutoField variant="standard" placeholder={t('detail.fileNotePlaceholder')} value={f.note}
                   onSave={(v) => run(() => api.updateRow('files', f.id, { note: v }))} sx={{ mt: 0.5, '& input': { fontSize: 12 } }} InputProps={{ disableUnderline: !f.note }} />
               )}
             </Box>
           ))}
-          {canDrag && <Typography variant="caption" color="text.secondary" sx={{ pt: 1 }}>行をスライサーへドラッグすると読み込めます</Typography>}
+          {canDrag && <Typography variant="caption" color="text.secondary" sx={{ pt: 1 }}>{t('detail.dragHint')}</Typography>}
         </Stack>
       )}
       <Menu anchorEl={menu?.el} open={!!menu} onClose={() => setMenu(null)}>
         {menu && [
-          <MenuItem key="open" onClick={() => { setMenu(null); void actions.openFile(menu.file.path) }}>開く</MenuItem>,
-          slicer && isSlicerInput(menu.file.fileName) && <MenuItem key="fs" onClick={() => { setMenu(null); void run(() => api.flashStudioOpen([menu.file.path])) }}>Flash Studio で開く</MenuItem>,
-          <MenuItem key="reveal" onClick={() => { setMenu(null); void actions.reveal(menu.file.path) }}>フォルダに表示</MenuItem>,
-          isImage(menu.file.fileName) && <MenuItem key="thumb" onClick={() => { setMenu(null); void run(() => api.updateModels([model.id], { thumbnailFileName: menu.file.fileName })) }}>サムネイルにする</MenuItem>,
-          <MenuItem key="move" onClick={() => { setMoving(menu.file); setMenu(null) }}>別のモデルへ移動…</MenuItem>,
+          <MenuItem key="open" onClick={() => { setMenu(null); void actions.openFile(menu.file.path) }}>{t('file.open')}</MenuItem>,
+          slicer && isSlicerInput(menu.file.fileName) && <MenuItem key="fs" onClick={() => { setMenu(null); void run(() => api.flashStudioOpen([menu.file.path])) }}>{t('detail.openInFlashStudio')}</MenuItem>,
+          <MenuItem key="reveal" onClick={() => { setMenu(null); void actions.reveal(menu.file.path) }}>{t('file.reveal')}</MenuItem>,
+          isImage(menu.file.fileName) && <MenuItem key="thumb" onClick={() => { setMenu(null); void run(() => api.updateModels([model.id], { thumbnailFileName: menu.file.fileName })) }}>{t('detail.setThumbnail')}</MenuItem>,
+          <MenuItem key="move" onClick={() => { setMoving(menu.file); setMenu(null) }}>{t('file.moveToModel')}</MenuItem>,
           <Divider key="d" />,
-          <MenuItem key="del" sx={{ color: 'error.main' }} onClick={() => { setMenu(null); void actions.deleteFiles([menu.file]) }}>削除（ゴミ箱へ）</MenuItem>,
+          <MenuItem key="del" sx={{ color: 'error.main' }} onClick={() => { setMenu(null); void actions.deleteFiles([menu.file]) }}>{t('file.trash')}</MenuItem>,
         ]}
       </Menu>
       <MoveFileDialog file={moving} onClose={() => setMoving(null)} />
@@ -311,6 +317,7 @@ function FileSection({ title, kind, model, onPick, slicer }: { title: string; ki
 
 /** ファイルを別のモデル（または作品なし）へ移す。G-Code 画面からも使う。 */
 export function MoveFileDialog({ file, onClose }: { file: LibFile | null; onClose: () => void }) {
+  const { t } = useTranslation()
   const { lib, run } = useStore()
   const [q, setQ] = useState('')
   const ql = q.trim().toLowerCase()
@@ -320,10 +327,10 @@ export function MoveFileDialog({ file, onClose }: { file: LibFile | null; onClos
     <Menu open={!!file} onClose={onClose} anchorReference="anchorPosition" anchorPosition={{ top: window.innerHeight / 3, left: window.innerWidth / 2 - 160 }}
       slotProps={{ paper: { sx: { width: 320, maxHeight: 440 } } }} TransitionProps={{ onEnter: () => setQ('') }}>
       <Box sx={{ px: 1.5, pb: 1 }} onKeyDown={(e) => e.stopPropagation()}>
-        <Typography variant="subtitle2" sx={{ mb: 1 }}>「{file?.fileName}」の移動先</Typography>
-        <TextField autoFocus fullWidth size="small" placeholder="モデルを検索" value={q} onChange={(e) => setQ(e.target.value)} />
+        <Typography variant="subtitle2" sx={{ mb: 1 }}>{t('detail.moveTo', { name: file?.fileName ?? '' })}</Typography>
+        <TextField autoFocus fullWidth size="small" placeholder={t('detail.searchModel')} value={q} onChange={(e) => setQ(e.target.value)} />
       </Box>
-      {file?.kind === 'gcode' && file.modelId != null && <MenuItem onClick={() => move(null)}><ListItemIcon><DescriptionOutlined fontSize="small" /></ListItemIcon>作品なし（G-Code のみ）</MenuItem>}
+      {file?.kind === 'gcode' && file.modelId != null && <MenuItem onClick={() => move(null)}><ListItemIcon><DescriptionOutlined fontSize="small" /></ListItemIcon>{t('detail.noModelGcodeOnly')}</MenuItem>}
       {models.map((m) => <MenuItem key={m.id} onClick={() => move(m.id)}><Typography noWrap>{m.name}</Typography></MenuItem>)}
     </Menu>
   )
@@ -332,11 +339,12 @@ export function MoveFileDialog({ file, onClose }: { file: LibFile | null; onClos
 // ---------- タグ ----------
 
 function TagsSection({ model }: { model: Model }) {
+  const { t } = useTranslation()
   const { lib, setView } = useStore()
   const actions = useActions()
   const tags = lib.tagsOf(model.id)
   return (
-    <Section title="タグ">
+    <Section title={t('nav.tags')}>
       <TagEditor tags={tags} onAdd={(n) => actions.addTag([model.id], n)} onRemove={(t: Tag) => actions.removeTag([model.id], t)} onOpen={(t) => setView({ kind: 'tag', id: t.id })} />
       <AITagRow model={model} />
     </Section>
@@ -345,6 +353,7 @@ function TagsSection({ model }: { model: Model }) {
 
 /** AI にタグを提案させ、選んだものだけ付ける。 */
 function AITagRow({ model }: { model: Model }) {
+  const { t } = useTranslation()
   const { lib } = useStore()
   const actions = useActions()
   const [state, setState] = useState<{ kind: 'idle' } | { kind: 'loading' } | { kind: 'error'; message: string } | { kind: 'done'; tags: { name: string; on: boolean }[] }>({ kind: 'idle' })
@@ -363,34 +372,34 @@ function AITagRow({ model }: { model: Model }) {
   }
   const apply = async () => {
     if (state.kind !== 'done') return
-    for (const t of state.tags.filter((x) => x.on)) await actions.addTag([model.id], t.name)
+    for (const tag of state.tags.filter((x) => x.on)) await actions.addTag([model.id], tag.name)
     setState({ kind: 'idle' })
   }
 
   if (available === false) {
-    return <Typography variant="caption" color="text.secondary" component="p" sx={{ mt: 1.5 }}>設定で Anthropic の API キーを入れると、AI でタグを提案できます</Typography>
+    return <Typography variant="caption" color="text.secondary" component="p" sx={{ mt: 1.5 }}>{t('detail.aiNeedsKey')}</Typography>
   }
   return (
     <Box sx={{ mt: 1.5 }}>
       {state.kind === 'done' ? (
         <Stack spacing={1}>
           <Box sx={{ display: 'flex', flexWrap: 'wrap', gap: 0.75 }}>
-            {state.tags.length === 0 && <Typography variant="body2" color="text.secondary">新しく付けられるタグはありませんでした</Typography>}
-            {state.tags.map((t, i) => (
-              <Chip key={t.name} size="small" icon={t.on ? <Check /> : undefined} label={<>{t.name}{!exists(t.name) && <Box component="span" sx={{ opacity: 0.6, ml: 0.5 }}>新規</Box>}</>}
-                color={t.on ? 'primary' : 'default'} variant={t.on ? 'filled' : 'outlined'}
+            {state.tags.length === 0 && <Typography variant="body2" color="text.secondary">{t('detail.aiNoNewTags')}</Typography>}
+            {state.tags.map((tag, i) => (
+              <Chip key={tag.name} size="small" icon={tag.on ? <Check /> : undefined} label={<>{tag.name}{!exists(tag.name) && <Box component="span" sx={{ opacity: 0.6, ml: 0.5 }}>{t('detail.newTag')}</Box>}</>}
+                color={tag.on ? 'primary' : 'default'} variant={tag.on ? 'filled' : 'outlined'}
                 onClick={() => setState({ kind: 'done', tags: state.tags.map((x, j) => (j === i ? { ...x, on: !x.on } : x)) })} />
             ))}
           </Box>
           <Stack direction="row" spacing={1} justifyContent="flex-end">
-            <Button size="small" onClick={() => setState({ kind: 'idle' })}>やめる</Button>
-            <Button size="small" variant="contained" disabled={!state.tags.some((t) => t.on)} onClick={apply}>選んだタグを付ける</Button>
+            <Button size="small" onClick={() => setState({ kind: 'idle' })}>{t('common.cancel')}</Button>
+            <Button size="small" variant="contained" disabled={!state.tags.some((x) => x.on)} onClick={apply}>{t('detail.applyTags')}</Button>
           </Stack>
         </Stack>
       ) : (
         <Stack direction="row" alignItems="center" spacing={1}>
           <Button size="small" startIcon={state.kind === 'loading' ? <CircularProgress size={14} /> : <AutoAwesomeOutlined />} disabled={state.kind === 'loading'} onClick={generate}>
-            {state.kind === 'loading' ? '考えています…' : 'AI でタグを提案'}
+            {state.kind === 'loading' ? t('detail.thinking') : t('detail.suggestTags')}
           </Button>
           {state.kind === 'error' && <Typography variant="caption" color="error">{state.message}</Typography>}
         </Stack>
@@ -427,14 +436,15 @@ export function canonicalSuggestions(lib: ReturnType<typeof useLib>, model: Mode
 // ---------- コレクション ----------
 
 function CollectionsSection({ model }: { model: Model }) {
+  const { t } = useTranslation()
   const { lib, run, setView } = useStore()
   const dialogs = useDialogs()
   const [menu, setMenu] = useState<HTMLElement | null>(null)
   const mine = lib.collectionsOf(model.id)
   const all = lib.snap.collections.map((c) => ({ c, path: collectionPathName(lib, c.id) })).sort((a, b) => compareText(a.path, b.path))
   return (
-    <Section title="コレクション" action={<Button size="small" startIcon={<AddOutlined />} onClick={(e) => setMenu(e.currentTarget)}>追加</Button>}>
-      {mine.length === 0 ? <Typography variant="body2" color="text.secondary">どのコレクションにも入っていません</Typography> : (
+    <Section title={t('nav.collections')} action={<Button size="small" startIcon={<AddOutlined />} onClick={(e) => setMenu(e.currentTarget)}>{t('common.add')}</Button>}>
+      {mine.length === 0 ? <Typography variant="body2" color="text.secondary">{t('detail.inNoCollection')}</Typography> : (
         <Box sx={{ display: 'flex', flexWrap: 'wrap', gap: 0.75 }}>
           {mine.map((c) => <Chip key={c.id} size="small" label={collectionPathName(lib, c.id)} onClick={() => setView({ kind: 'collection', id: c.id })} onDelete={() => run(() => api.collectionModels(c.id, [model.id], false))} />)}
         </Box>
@@ -451,11 +461,11 @@ function CollectionsSection({ model }: { model: Model }) {
         {all.length > 0 && <Divider />}
         <MenuItem dense onClick={async () => {
           setMenu(null)
-          const name = await dialogs.prompt({ title: '新しいコレクション', label: '名前', ok: '作成して追加' })
+          const name = await dialogs.prompt({ title: t('nav.newCollection'), label: t('common.name'), ok: t('detail.createAndAdd') })
           if (!name) return
           const id = await run(() => api.createCollection(name, null))
           if (id != null) await run(() => api.collectionModels(id, [model.id], true))
-        }}><ListItemIcon><AddOutlined fontSize="small" /></ListItemIcon>新しいコレクション…</MenuItem>
+        }}><ListItemIcon><AddOutlined fontSize="small" /></ListItemIcon>{t('detail.newCollectionEllipsis')}</MenuItem>
       </Menu>
     </Section>
   )

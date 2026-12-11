@@ -11,6 +11,7 @@ import DeleteOutline from '@mui/icons-material/DeleteOutline'
 import EditOutlined from '@mui/icons-material/EditOutlined'
 import LocalOfferOutlined from '@mui/icons-material/LocalOfferOutlined'
 import SearchOutlined from '@mui/icons-material/SearchOutlined'
+import { useTranslation } from 'react-i18next'
 import { api, type Model, type Tag } from '../api'
 import { useActions } from '../actions'
 import { byName, findTag, tagVariantGroups } from '../domain'
@@ -23,6 +24,7 @@ import { aiInput, canonicalSuggestions } from './ModelDetail'
 // ---------- すべてのタグ ----------
 
 export function AllTagsView() {
+  const { t } = useTranslation()
   const { lib, setView } = useStore()
   const actions = useActions()
   const [query, setQuery] = useState('')
@@ -37,20 +39,20 @@ export function AllTagsView() {
 
   return (
     <Box sx={{ display: 'flex', flexDirection: 'column', height: '100%', minHeight: 0 }}>
-      <PageHeader title="すべてのタグ" subtitle={`${lib.snap.tags.length} 個${untagged ? ` · タグなしのモデル ${untagged} 件` : ''}`}>
-        <TextField size="small" placeholder="タグを検索" value={query} onChange={(e) => setQuery(e.target.value)} sx={{ width: 200 }}
+      <PageHeader title={t('tags.allTitle')} subtitle={untagged ? t('tags.subtitleWithUntagged', { count: lib.snap.tags.length, untagged }) : t('tags.subtitle', { count: lib.snap.tags.length })}>
+        <TextField size="small" placeholder={t('tags.searchPlaceholder')} value={query} onChange={(e) => setQuery(e.target.value)} sx={{ width: 200 }}
           InputProps={{ startAdornment: <InputAdornment position="start"><SearchOutlined fontSize="small" /></InputAdornment> }} />
         <ToggleButtonGroup size="small" exclusive value={order} onChange={(_, v) => v && setOrder(v)}>
-          <ToggleButton value="usage">使用数順</ToggleButton>
-          <ToggleButton value="name">名前順</ToggleButton>
+          <ToggleButton value="usage">{t('tags.byUsage')}</ToggleButton>
+          <ToggleButton value="name">{t('sort.name')}</ToggleButton>
         </ToggleButtonGroup>
-        <Button startIcon={<CleaningServicesOutlined />} onClick={() => setCleanup(true)}>表記ゆれを整理</Button>
-        <Button startIcon={<AutoAwesomeOutlined />} onClick={() => setBulk(true)} disabled={!untagged}>AI でタグ付け</Button>
+        <Button startIcon={<CleaningServicesOutlined />} onClick={() => setCleanup(true)}>{t('tags.cleanup')}</Button>
+        <Button startIcon={<AutoAwesomeOutlined />} onClick={() => setBulk(true)} disabled={!untagged}>{t('tags.aiTag')}</Button>
       </PageHeader>
       <Box sx={{ flex: 1, overflowY: 'auto', p: 3 }}>
         {lib.snap.tags.length === 0 ? (
-          <EmptyState icon={<LocalOfferOutlined fontSize="inherit" />} title="タグはまだありません">
-            <Typography variant="body2">モデル詳細の「タグ」欄で付けると、ここに並びます。</Typography>
+          <EmptyState icon={<LocalOfferOutlined fontSize="inherit" />} title={t('tags.emptyTitle')}>
+            <Typography variant="body2">{t('tags.emptyHint')}</Typography>
           </EmptyState>
         ) : (
           <Box sx={{ display: 'flex', flexWrap: 'wrap', gap: 1, alignItems: 'center' }}>
@@ -67,9 +69,9 @@ export function AllTagsView() {
         )}
       </Box>
       <Menu open={!!menu} onClose={() => setMenu(null)} anchorReference="anchorPosition" anchorPosition={menu ? { top: menu.y, left: menu.x } : undefined}>
-        <MenuItem onClick={() => { const t = menu!.tag; setMenu(null); void actions.renameTag(t) }}>名前を変更…</MenuItem>
+        <MenuItem onClick={() => { const tag = menu!.tag; setMenu(null); void actions.renameTag(tag) }}>{t('common.renameEllipsis')}</MenuItem>
         <Divider />
-        <MenuItem sx={{ color: 'error.main' }} onClick={() => { const t = menu!.tag; setMenu(null); void actions.deleteTags([t]) }}>削除…</MenuItem>
+        <MenuItem sx={{ color: 'error.main' }} onClick={() => { const tag = menu!.tag; setMenu(null); void actions.deleteTags([tag]) }}>{t('common.deleteEllipsis')}</MenuItem>
       </Menu>
       <TagCleanupDialog open={cleanup} onClose={() => setCleanup(false)} />
       <TagsAIBulkDialog open={bulk} onClose={() => setBulk(false)} />
@@ -80,22 +82,23 @@ export function AllTagsView() {
 // ---------- タグごとのモデル ----------
 
 export function TagView({ id }: { id: number }) {
+  const { t } = useTranslation()
   const { lib, setView } = useStore()
   const actions = useActions()
-  const tag = lib.snap.tags.find((t) => t.id === id)
+  const tag = lib.snap.tags.find((x) => x.id === id)
   const models = sortModels(lib, tag ? lib.modelsWithTag(id) : [], 'newest')
   const sel = useSelection(models.map((m) => m.id))
   if (!tag) return null
   return (
     <Box sx={{ display: 'flex', flexDirection: 'column', height: '100%', minHeight: 0 }}>
-      <PageHeader title={`# ${tag.name}`} subtitle={`${models.length} 件`}>
-        <Tooltip title="名前を変更"><IconButton onClick={() => actions.renameTag(tag)}><EditOutlined /></IconButton></Tooltip>
-        <Tooltip title="タグを削除"><IconButton onClick={async () => { if (await actions.deleteTags([tag])) setView({ kind: 'tags' }) }}><DeleteOutline /></IconButton></Tooltip>
+      <PageHeader title={`# ${tag.name}`} subtitle={t('tags.modelCount', { count: models.length })}>
+        <Tooltip title={t('common.rename')}><IconButton onClick={() => actions.renameTag(tag)}><EditOutlined /></IconButton></Tooltip>
+        <Tooltip title={t('tags.delete')}><IconButton onClick={async () => { if (await actions.deleteTags([tag])) setView({ kind: 'tags' }) }}><DeleteOutline /></IconButton></Tooltip>
       </PageHeader>
       <Box sx={{ flex: 1, overflowY: 'auto' }}>
-        {models.length === 0 ? <EmptyState title="このタグの付いたモデルはありません" /> : (
+        {models.length === 0 ? <EmptyState title={t('tags.noModels')} /> : (
           <ModelGrid models={models} mode="grid" sel={sel}
-            extraMenu={(targets: Model[]) => <MenuItem onClick={() => void actions.removeTag(targets.map((m) => m.id), tag)}>「{tag.name}」を外す</MenuItem>} />
+            extraMenu={(targets: Model[]) => <MenuItem onClick={() => void actions.removeTag(targets.map((m) => m.id), tag)}>{t('tags.remove', { name: tag.name })}</MenuItem>} />
         )}
       </Box>
     </Box>
@@ -107,6 +110,7 @@ export function TagView({ id }: { id: number }) {
 interface Proposal { key: string; tags: Tag[]; target: number; merge: Set<number>; from: 'rule' | 'ai' }
 
 export function TagCleanupDialog({ open, onClose }: { open: boolean; onClose: () => void }) {
+  const { t } = useTranslation()
   const { lib, run } = useStore()
   const [proposals, setProposals] = useState<Proposal[]>([])
   const [vague, setVague] = useState<{ tag: Tag; on: boolean }[]>([])
@@ -160,47 +164,47 @@ export function TagCleanupDialog({ open, onClose }: { open: boolean; onClose: ()
     await run(async () => {
       for (const m of merges) await api.mergeTags(m.sources, m.target)
       if (deletes.length) await api.deleteTags(deletes)
-    }, `${merges.reduce((s, m) => s + m.sources.length, 0)} 個を統合${deletes.length ? `・${deletes.length} 個を削除` : ''}しました`)
+    }, deletes.length ? t('tags.cleanupDoneWithDelete', { count: merges.reduce((s, m) => s + m.sources.length, 0), deleted: deletes.length }) : t('tags.cleanupDone', { count: merges.reduce((s, m) => s + m.sources.length, 0) }))
     onClose()
   }
 
   return (
     <Dialog open={open} onClose={onClose} maxWidth="sm" fullWidth scroll="paper">
       <DialogTitle>
-        タグの表記ゆれを整理
-        <Typography variant="body2" color="text.secondary">統合すると、元のタグが付いていたモデルには統合先のタグが付きます。</Typography>
+        {t('tags.cleanupTitle')}
+        <Typography variant="body2" color="text.secondary">{t('tags.cleanupHint')}</Typography>
       </DialogTitle>
       <DialogContent dividers>
         {proposals.length === 0 && ai !== 'loading' && (
-          <Typography variant="body2" color="text.secondary" sx={{ py: 2 }}>大文字小文字・記号・複数形の違いによる表記ゆれは見つかりませんでした。</Typography>
+          <Typography variant="body2" color="text.secondary" sx={{ py: 2 }}>{t('tags.noVariants')}</Typography>
         )}
         <Stack spacing={1.5}>
           {proposals.map((p) => (
             <Paper key={p.key} variant="outlined" sx={{ p: 1.5, borderRadius: 2 }}>
               <Stack direction="row" alignItems="center" sx={{ mb: 0.5 }}>
-                <Typography variant="caption" color="text.secondary" sx={{ flex: 1 }}>統合先を選び、まとめるタグにチェック</Typography>
-                {p.from === 'ai' && <Chip size="small" icon={<AutoAwesomeOutlined />} label="AI の提案" sx={{ height: 20, fontSize: 11 }} />}
+                <Typography variant="caption" color="text.secondary" sx={{ flex: 1 }}>{t('tags.pickTarget')}</Typography>
+                {p.from === 'ai' && <Chip size="small" icon={<AutoAwesomeOutlined />} label={t('tags.aiSuggestion')} sx={{ height: 20, fontSize: 11 }} />}
               </Stack>
-              {p.tags.map((t) => (
-                <Stack key={t.id} direction="row" alignItems="center">
-                  <Tooltip title="統合先にする">
-                    <Radio size="small" checked={p.target === t.id} onChange={() => update(p.key, (x) => ({ ...x, target: t.id, merge: new Set(x.tags.filter((y) => y.id !== t.id).map((y) => y.id)) }))} />
+              {p.tags.map((tag) => (
+                <Stack key={tag.id} direction="row" alignItems="center">
+                  <Tooltip title={t('tags.makeTarget')}>
+                    <Radio size="small" checked={p.target === tag.id} onChange={() => update(p.key, (x) => ({ ...x, target: tag.id, merge: new Set(x.tags.filter((y) => y.id !== tag.id).map((y) => y.id)) }))} />
                   </Tooltip>
-                  <Checkbox size="small" disabled={p.target === t.id} checked={p.target !== t.id && p.merge.has(t.id)}
-                    onChange={(e) => update(p.key, (x) => { const m = new Set(x.merge); e.target.checked ? m.add(t.id) : m.delete(t.id); return { ...x, merge: m } })} />
-                  <Typography variant="body2" sx={{ flex: 1, fontWeight: p.target === t.id ? 600 : 400 }}>{t.name}</Typography>
-                  <Typography variant="caption" color="text.secondary">{usage(t)} 件</Typography>
+                  <Checkbox size="small" disabled={p.target === tag.id} checked={p.target !== tag.id && p.merge.has(tag.id)}
+                    onChange={(e) => update(p.key, (x) => { const m = new Set(x.merge); e.target.checked ? m.add(tag.id) : m.delete(tag.id); return { ...x, merge: m } })} />
+                  <Typography variant="body2" sx={{ flex: 1, fontWeight: p.target === tag.id ? 600 : 400 }}>{tag.name}</Typography>
+                  <Typography variant="caption" color="text.secondary">{t('tags.usage', { count: usage(tag) })}</Typography>
                 </Stack>
               ))}
             </Paper>
           ))}
           {vague.length > 0 && (
             <Paper variant="outlined" sx={{ p: 1.5, borderRadius: 2 }}>
-              <Typography variant="subtitle2">あいまいで役に立ちにくいタグ（AI の提案）</Typography>
-              <Typography variant="caption" color="text.secondary">チェックしたものを削除します。モデル自体は消えません。</Typography>
+              <Typography variant="subtitle2">{t('tags.vagueTitle')}</Typography>
+              <Typography variant="caption" color="text.secondary">{t('tags.vagueHint')}</Typography>
               <List dense disablePadding>
                 {vague.map((v, i) => (
-                  <ListItem key={v.tag.id} disableGutters secondaryAction={<Typography variant="caption" color="text.secondary">{usage(v.tag)} 件</Typography>}>
+                  <ListItem key={v.tag.id} disableGutters secondaryAction={<Typography variant="caption" color="text.secondary">{t('tags.usage', { count: usage(v.tag) })}</Typography>}>
                     <Checkbox size="small" checked={v.on} onChange={(e) => setVague((xs) => xs.map((x, j) => (j === i ? { ...x, on: e.target.checked } : x)))} />
                     <Typography variant="body2">{v.tag.name}</Typography>
                   </ListItem>
@@ -214,12 +218,12 @@ export function TagCleanupDialog({ open, onClose }: { open: boolean; onClose: ()
       <DialogActions sx={{ px: 3 }}>
         {ai !== 'unavailable' && ai !== 'done' && (
           <Button startIcon={ai === 'loading' ? <CircularProgress size={14} /> : <AutoAwesomeOutlined />} disabled={ai === 'loading' || lib.snap.tags.length < 2} onClick={askAI}>
-            {ai === 'loading' ? 'AI が見ています…' : '意味の近いタグも AI で探す'}
+            {ai === 'loading' ? t('tags.aiLooking') : t('tags.aiFindSimilar')}
           </Button>
         )}
         <Box sx={{ flex: 1 }} />
-        <Button onClick={onClose}>閉じる</Button>
-        <Button variant="contained" disabled={!merges.length && !deletes.length} onClick={apply}>適用</Button>
+        <Button onClick={onClose}>{t('common.close')}</Button>
+        <Button variant="contained" disabled={!merges.length && !deletes.length} onClick={apply}>{t('pageImport.apply')}</Button>
       </DialogActions>
     </Dialog>
   )
@@ -230,6 +234,7 @@ export function TagCleanupDialog({ open, onClose }: { open: boolean; onClose: ()
 type Suggest = { state: 'waiting' } | { state: 'loading' } | { state: 'error'; message: string } | { state: 'done'; tags: { name: string; on: boolean }[] }
 
 export function TagsAIBulkDialog({ open, onClose }: { open: boolean; onClose: () => void }) {
+  const { t } = useTranslation()
   const { run } = useStore()
   const lib = useLib()
   const [available, setAvailable] = useState<boolean | null>(null)
@@ -282,19 +287,19 @@ export function TagsAIBulkDialog({ open, onClose }: { open: boolean; onClose: ()
         byTag.set(id, [...(byTag.get(id) ?? []), c.model])
       }
       for (const [tag, models] of byTag) await api.attachTag(models, tag)
-    }, `${new Set(chosen.map((c) => c.model)).size} 件のモデルにタグを付けました`)
+    }, t('tags.bulkDone', { count: new Set(chosen.map((c) => c.model)).size }))
     onClose()
   }
 
   return (
     <Dialog open={open} onClose={running ? undefined : onClose} maxWidth="md" fullWidth scroll="paper">
       <DialogTitle>
-        タグなしのモデルに AI でタグ付け
-        <Typography variant="body2" color="text.secondary">名前・作者・メモ・ファイル名から、既存のタグを優先して提案します。付けるものだけ選んでください。</Typography>
+        {t('tags.bulkTitle')}
+        <Typography variant="body2" color="text.secondary">{t('tags.bulkHint')}</Typography>
       </DialogTitle>
       <DialogContent dividers>
-        {available === false && <Alert severity="info">設定で Anthropic の API キーを入れると使えます。</Alert>}
-        {available && targets.length === 0 && <Typography variant="body2" color="text.secondary">タグなしのモデルはありません。</Typography>}
+        {available === false && <Alert severity="info">{t('tags.needsKey')}</Alert>}
+        {available && targets.length === 0 && <Typography variant="body2" color="text.secondary">{t('tags.noUntagged')}</Typography>}
         {running && <LinearProgress variant="determinate" value={(finished / Math.max(1, targets.length)) * 100} sx={{ mb: 2 }} />}
         <Stack divider={<Divider flexItem />}>
           {available && targets.map((m) => {
@@ -307,7 +312,7 @@ export function TagsAIBulkDialog({ open, onClose }: { open: boolean; onClose: ()
                   {!r && <Typography variant="caption" color="text.disabled">—</Typography>}
                   {(r?.state === 'waiting' || r?.state === 'loading') && <CircularProgress size={14} sx={{ opacity: r.state === 'waiting' ? 0.3 : 1 }} />}
                   {r?.state === 'error' && <Typography variant="caption" color="error">{r.message}</Typography>}
-                  {r?.state === 'done' && r.tags.length === 0 && <Typography variant="caption" color="text.secondary">提案なし</Typography>}
+                  {r?.state === 'done' && r.tags.length === 0 && <Typography variant="caption" color="text.secondary">{t('tags.noSuggestions')}</Typography>}
                   {r?.state === 'done' && r.tags.map((t, i) => (
                     <Chip key={t.name} size="small" icon={t.on ? <Check /> : undefined} label={t.name} color={t.on ? 'primary' : 'default'} variant={t.on ? 'filled' : 'outlined'}
                       onClick={() => set(m.id, { state: 'done', tags: r.tags.map((x, j) => (j === i ? { ...x, on: !x.on } : x)) })} />
@@ -321,12 +326,12 @@ export function TagsAIBulkDialog({ open, onClose }: { open: boolean; onClose: ()
       <DialogActions sx={{ px: 3 }}>
         {available && targets.length > 0 && (
           <Button startIcon={running ? <CircularProgress size={14} /> : <AutoAwesomeOutlined />} disabled={running} onClick={start}>
-            {running ? `提案を作っています（${finished}/${targets.length}）` : results.size ? '残りの提案を作る' : `${targets.length} 件の提案を作る`}
+            {running ? t('tags.generating', { done: finished, total: targets.length }) : results.size ? t('tags.generateRest') : t('tags.generate', { count: targets.length })}
           </Button>
         )}
         <Box sx={{ flex: 1 }} />
-        <Button onClick={onClose} disabled={running}>閉じる</Button>
-        <Button variant="contained" disabled={running || !chosen.length} onClick={apply}>{chosen.length ? `${chosen.length} 個のタグを付ける` : 'タグを付ける'}</Button>
+        <Button onClick={onClose} disabled={running}>{t('common.close')}</Button>
+        <Button variant="contained" disabled={running || !chosen.length} onClick={apply}>{chosen.length ? t('tags.applyCount', { count: chosen.length }) : t('tags.apply')}</Button>
       </DialogActions>
     </Dialog>
   )

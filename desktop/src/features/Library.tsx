@@ -15,16 +15,17 @@ import ViewAgendaOutlined from '@mui/icons-material/ViewAgendaOutlined'
 import ViewListOutlined from '@mui/icons-material/ViewListOutlined'
 import type { Model, Status } from '../api'
 import { useActions } from '../actions'
-import { compareText, ext, filamentGrams, fmt, printSeconds, SORTS, STATUSES, statusLabel, type SortKey } from '../domain'
+import { compareText, ext, filamentGrams, fmt, printSeconds, SORTS, sortLabel, STATUSES, statusLabel, type SortKey } from '../domain'
+import { useTranslation } from 'react-i18next'
 import { EmptyState, ModelThumb, PageHeader } from '../components/ui'
 import { useLib, useStore, type Library } from '../store'
 import { BulkMenu, gcodeTotals, ModelGrid, PrintTime, usePrintTimes, useSelection } from './shared'
 
 type Mode = 'grid' | 'detail' | 'list'
 type Format = 'stl' | '3mf' | 'obj' | 'step' | 'gcode' | 'noImage'
-const FORMATS: { value: Format; label: string }[] = [
+const FORMATS: { value: Format; label?: string }[] = [
   { value: 'stl', label: 'STL' }, { value: '3mf', label: '3MF' }, { value: 'obj', label: 'OBJ' },
-  { value: 'step', label: 'STEP' }, { value: 'gcode', label: 'G-Code' }, { value: 'noImage', label: '画像なし' },
+  { value: 'step', label: 'STEP' }, { value: 'gcode', label: 'G-Code' }, { value: 'noImage' },
 ]
 
 function formatsOf(lib: Library, m: Model) {
@@ -71,6 +72,7 @@ function matchesQuery(lib: Library, m: Model, q: string) {
 }
 
 export function LibraryView() {
+  const { t } = useTranslation()
   const lib = useLib()
   const actions = useActions()
   const [mode, setMode] = useStored<Mode>('library.mode', 'grid')
@@ -110,13 +112,14 @@ export function LibraryView() {
   const clearFilters = () => { setQuery(''); setStatus(''); setFormats(new Set()) }
   const toggleFormat = (f: Format) => setFormats((s) => { const x = new Set(s); x.has(f) ? x.delete(f) : x.add(f); return x })
   const [formatMenu, setFormatMenu] = useState<HTMLElement | null>(null)
-  const formatLabel = formats.size === 0 ? '形式' : FORMATS.filter((f) => formats.has(f.value)).map((f) => f.label).join(', ')
+  const formatName = (f: { value: Format; label?: string }) => f.label ?? t('library.noImage')
+  const formatLabel = formats.size === 0 ? t('library.format') : FORMATS.filter((f) => formats.has(f.value)).map(formatName).join(', ')
 
   return (
     <Box sx={{ display: 'flex', flexDirection: 'column', height: '100%', minHeight: 0 }}>
       <PageHeader title={
         <Stack direction="row" alignItems="baseline" spacing={1.25}>
-          <span>ライブラリ</span>
+          <span>{t('nav.library')}</span>
           <Tooltip title={<LibraryStats models={lib.snap.models} />} placement="bottom-start">
             <Typography component="span" variant="body2" color="text.secondary" sx={{ fontWeight: 400, fontVariantNumeric: 'tabular-nums', cursor: 'default' }}>
               {filtered ? `${rows.length} / ${total}` : total}
@@ -124,18 +127,18 @@ export function LibraryView() {
           </Tooltip>
         </Stack>
       }>
-        <TextField size="small" placeholder="名前・作者・メモ・タグ" value={query} onChange={(e) => setQuery(e.target.value)} sx={{ width: 260 }}
+        <TextField size="small" placeholder={t('library.searchPlaceholder')} value={query} onChange={(e) => setQuery(e.target.value)} sx={{ width: 260 }}
           InputProps={{ startAdornment: <InputAdornment position="start"><SearchOutlined fontSize="small" /></InputAdornment> }} />
-        <Button variant="contained" startIcon={<AddOutlined />} onClick={() => actions.createModel()}>新規モデル</Button>
+        <Button variant="contained" startIcon={<AddOutlined />} onClick={() => actions.createModel()}>{t('library.newModel')}</Button>
       </PageHeader>
 
       {/* 表示条件のツールバー: 左に絞り込み、右に見え方（並び順・表示形式） */}
       <Stack direction="row" alignItems="center" spacing={1} sx={{ px: 3, py: 0.75, borderBottom: 1, borderColor: 'divider', flexShrink: 0, minHeight: 48 }}>
         <ToggleButtonGroup size="small" exclusive value={status || 'all'} onChange={(_, v) => v && setStatus(v === 'all' ? '' : v)}
           sx={{ '& .MuiToggleButton-root': { py: 0.25, px: 1.25, gap: 0.75, whiteSpace: 'nowrap' } }}>
-          <ToggleButton value="all">すべて<Count n={base.length} /></ToggleButton>
+          <ToggleButton value="all">{t('library.all')}<Count n={base.length} /></ToggleButton>
           {STATUSES.map((s) => (
-            <ToggleButton key={s.value} value={s.value}>{s.label}<Count n={statusCounts.get(s.value) ?? 0} /></ToggleButton>
+            <ToggleButton key={s.value} value={s.value}>{statusLabel(s.value)}<Count n={statusCounts.get(s.value) ?? 0} /></ToggleButton>
           ))}
         </ToggleButtonGroup>
         <Button size="small" color={formats.size ? 'primary' : 'inherit'} variant={formats.size ? 'outlined' : 'text'}
@@ -143,25 +146,25 @@ export function LibraryView() {
           sx={{ color: formats.size ? undefined : 'text.secondary', maxWidth: 220, '& .MuiButton-endIcon': { ml: 0.25 } }}>
           <Box component="span" sx={{ overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{formatLabel}</Box>
         </Button>
-        {filtered && <Button size="small" color="inherit" sx={{ color: 'text.secondary' }} onClick={clearFilters}>解除</Button>}
+        {filtered && <Button size="small" color="inherit" sx={{ color: 'text.secondary' }} onClick={clearFilters}>{t('library.clear')}</Button>}
         <Box sx={{ flex: 1 }} />
         {mode !== 'list' && (
           <Button size="small" color="inherit" startIcon={<SortOutlined fontSize="small" />} endIcon={<ArrowDropDown />}
             onClick={(e) => setSortMenu(e.currentTarget)} sx={{ color: 'text.secondary', '& .MuiButton-endIcon': { ml: 0.25 } }}>
-            {SORTS.find((s) => s.value === sort)?.label}
+            {sortLabel(sort)}
           </Button>
         )}
         <ToggleButtonGroup size="small" exclusive value={mode} onChange={(_, v) => v && setMode(v)} sx={{ '& .MuiToggleButton-root': { p: 0.5 } }}>
-          <ToggleButton value="grid"><Tooltip title="グリッド"><GridViewOutlined fontSize="small" /></Tooltip></ToggleButton>
-          <ToggleButton value="detail"><Tooltip title="詳細"><ViewAgendaOutlined fontSize="small" /></Tooltip></ToggleButton>
-          <ToggleButton value="list"><Tooltip title="リスト"><ViewListOutlined fontSize="small" /></Tooltip></ToggleButton>
+          <ToggleButton value="grid"><Tooltip title={t('library.grid')}><GridViewOutlined fontSize="small" /></Tooltip></ToggleButton>
+          <ToggleButton value="detail"><Tooltip title={t('library.detail')}><ViewAgendaOutlined fontSize="small" /></Tooltip></ToggleButton>
+          <ToggleButton value="list"><Tooltip title={t('library.list')}><ViewListOutlined fontSize="small" /></Tooltip></ToggleButton>
         </ToggleButtonGroup>
       </Stack>
 
       <Menu anchorEl={sortMenu} open={!!sortMenu} onClose={() => setSortMenu(null)}>
         {SORTS.map((s) => (
-          <MenuItem key={s.value} onClick={() => { setSort(s.value); setSortMenu(null) }}>
-            <ListItemIcon>{sort === s.value && <Check fontSize="small" />}</ListItemIcon>{s.label}
+          <MenuItem key={s} onClick={() => { setSort(s); setSortMenu(null) }}>
+            <ListItemIcon>{sort === s && <Check fontSize="small" />}</ListItemIcon>{sortLabel(s)}
           </MenuItem>
         ))}
       </Menu>
@@ -173,23 +176,23 @@ export function LibraryView() {
           return (
             <MenuItem key={f.value} onClick={() => toggleFormat(f.value)} sx={{ minWidth: 180 }}>
               <ListItemIcon>{on && <Check fontSize="small" />}</ListItemIcon>
-              <Box sx={{ flex: 1 }}>{f.label}</Box>
+              <Box sx={{ flex: 1 }}>{formatName(f)}</Box>
               <Count n={n} />
             </MenuItem>
           )
         })}
         {formats.size > 0 && <Divider />}
-        {formats.size > 0 && <MenuItem onClick={() => { setFormats(new Set()); setFormatMenu(null) }}>形式の指定を解除</MenuItem>}
+        {formats.size > 0 && <MenuItem onClick={() => { setFormats(new Set()); setFormatMenu(null) }}>{t('library.clearFormats')}</MenuItem>}
       </Menu>
 
       <Box sx={{ flex: 1, minHeight: 0, overflowY: mode === 'list' ? 'hidden' : 'auto' }}>
         {lib.snap.models.length === 0 ? (
-          <EmptyState icon={<GridViewOutlined fontSize="inherit" />} title="ライブラリは空です">
-            <Typography variant="body2">STL / 3MF / ZIP / フォルダをウィンドウにドロップするか、「新規モデル」から始めます。</Typography>
+          <EmptyState icon={<GridViewOutlined fontSize="inherit" />} title={t('library.emptyTitle')}>
+            <Typography variant="body2">{t('library.emptyHint')}</Typography>
           </EmptyState>
         ) : rows.length === 0 ? (
-          <EmptyState icon={<SearchOutlined fontSize="inherit" />} title={query ? `「${query}」に一致するモデルがありません` : '該当するモデルがありません'}>
-            <Button onClick={clearFilters}>絞り込みを解除</Button>
+          <EmptyState icon={<SearchOutlined fontSize="inherit" />} title={query ? t('library.noMatchQuery', { query }) : t('library.noMatch')}>
+            <Button onClick={clearFilters}>{t('library.clearFilters')}</Button>
           </EmptyState>
         ) : mode === 'list' ? (
           <ModelTable models={rows} sel={sel} />
@@ -207,6 +210,7 @@ function Count({ n }: { n: number }) {
 
 /** 件数にホバーで出す統計: ファイル数・容量・印刷済み・時間・フィラメント（記録があれば記録、無ければ G-Code の合計）。 */
 function LibraryStats({ models }: { models: Model[] }) {
+  const { t } = useTranslation()
   const lib = useLib()
   const s = useMemo(() => {
     let files = 0, size = 0, printed = 0
@@ -225,10 +229,9 @@ function LibraryStats({ models }: { models: Model[] }) {
       grams: fromRecords ? logged.reduce((a, r) => a + (r.grams ?? 0), 0) : gcodes.reduce((a, f) => a + filamentGrams(f.filament), 0),
     }
   }, [lib, models])
-  const src = s.fromRecords ? '記録' : 'G-Code'
   const items: [string, string][] = [
-    ['モデル', String(s.models)], ['ファイル', String(s.files)], ['容量', fmt.bytes(s.size)], ['印刷済み', String(s.printed)],
-    ['印刷時間', s.seconds > 0 ? fmt.shortDuration(s.seconds) : '—'], ['フィラメント', s.grams > 0 ? fmt.roundedWeight(s.grams) : '—'],
+    [t('library.stats.models'), String(s.models)], [t('library.stats.files'), String(s.files)], [t('library.stats.size'), fmt.bytes(s.size)], [t('library.stats.printed'), String(s.printed)],
+    [t('library.stats.printTime'), s.seconds > 0 ? fmt.shortDuration(s.seconds) : '—'], [t('library.stats.filament'), s.grams > 0 ? fmt.roundedWeight(s.grams) : '—'],
   ]
   return (
     <Box sx={{ py: 0.5 }}>
@@ -240,12 +243,13 @@ function LibraryStats({ models }: { models: Model[] }) {
           </Fragment>
         ))}
       </Box>
-      <Box sx={{ mt: 0.75, opacity: 0.7 }}>印刷時間とフィラメントは{src === '記録' ? '印刷記録' : 'G-Code の見積もり'}の合計</Box>
+      <Box sx={{ mt: 0.75, opacity: 0.7 }}>{s.fromRecords ? t('library.stats.fromRecords') : t('library.stats.fromGcode')}</Box>
     </Box>
   )
 }
 
 function ModelTable({ models, sel }: { models: Model[]; sel: ReturnType<typeof useSelection> }) {
+  const { t } = useTranslation()
   const lib = useLib()
   const { openModel } = useStore()
   const times = usePrintTimes(models)
@@ -253,7 +257,7 @@ function ModelTable({ models, sel }: { models: Model[]; sel: ReturnType<typeof u
   const order: Status[] = ['todo', 'sliced', 'printed']
   const columns: GridColDef<Model>[] = [
     {
-      field: 'name', headerName: '名前', flex: 2, minWidth: 200,
+      field: 'name', headerName: t('common.name'), flex: 2, minWidth: 200,
       renderCell: ({ row }) => (
         <Stack direction="row" alignItems="center" spacing={1} sx={{ height: '100%', minWidth: 0 }}>
           <ModelThumb model={row} size={64} radius={0.75} sx={{ width: 28, height: 28, flexShrink: 0 }} />
@@ -261,21 +265,21 @@ function ModelTable({ models, sel }: { models: Model[]; sel: ReturnType<typeof u
         </Stack>
       ),
     },
-    { field: 'designer', headerName: '作者', flex: 1, minWidth: 100, valueFormatter: (v: string) => v || '—' },
+    { field: 'designer', headerName: t('library.col.designer'), flex: 1, minWidth: 100, valueFormatter: (v: string) => v || '—' },
     {
-      field: 'status', headerName: 'ステータス', width: 120,
+      field: 'status', headerName: t('library.col.status'), width: 120,
       valueGetter: (_, row) => order.indexOf(lib.status(row)),
       renderCell: ({ row }) => statusLabel(lib.status(row)),
     },
-    { field: 'rating', headerName: '評価', width: 90, valueGetter: (v: number | null) => v ?? 0, renderCell: ({ value }) => (value ? <Box component="span" sx={{ color: 'warning.main' }}>{'★'.repeat(value)}</Box> : '—') },
-    { field: 'models', headerName: 'モデル', width: 72, type: 'number', valueGetter: (_, row) => lib.files(row.id).filter((f) => f.kind === 'model').length },
+    { field: 'rating', headerName: t('library.col.rating'), width: 90, valueGetter: (v: number | null) => v ?? 0, renderCell: ({ value }) => (value ? <Box component="span" sx={{ color: 'warning.main' }}>{'★'.repeat(value)}</Box> : '—') },
+    { field: 'models', headerName: t('library.col.models'), width: 72, type: 'number', valueGetter: (_, row) => lib.files(row.id).filter((f) => f.kind === 'model').length },
     { field: 'gcode', headerName: 'G-Code', width: 76, type: 'number', valueGetter: (_, row) => gcodeTotals(lib, row.id).count },
     {
-      field: 'time', headerName: '印刷時間', width: 130,
+      field: 'time', headerName: t('library.col.printTime'), width: 130,
       valueGetter: (_, row) => times(row)?.seconds ?? -1,
       renderCell: ({ row }) => <Typography variant="body2" color="text.secondary" component="div" sx={{ height: '100%', display: 'flex', alignItems: 'center' }}><PrintTime t={times(row)} /></Typography>,
     },
-    { field: 'createdAt', headerName: '追加日', width: 120, valueFormatter: (v: number) => fmt.date(v) },
+    { field: 'createdAt', headerName: t('library.col.added'), width: 120, valueFormatter: (v: number) => fmt.date(v) },
   ]
   return (
     <>

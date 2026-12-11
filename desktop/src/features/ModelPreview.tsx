@@ -5,13 +5,12 @@ import CloseOutlined from '@mui/icons-material/CloseOutlined'
 import GridOnOutlined from '@mui/icons-material/GridOnOutlined'
 import OpenInFullOutlined from '@mui/icons-material/OpenInFullOutlined'
 import PaletteOutlined from '@mui/icons-material/PaletteOutlined'
+import { useTranslation } from 'react-i18next'
 import { DEFAULT_COLOR, fmt, SWATCHES } from '../domain'
 import { Viewer, type RenderMode, type ViewAngle, type ViewerStats } from '../three/Viewer'
 
-const ANGLES: { value: ViewAngle; label: string }[] = [
-  { value: 'iso', label: '斜め' }, { value: 'top', label: '上' }, { value: 'front', label: '正面' }, { value: 'side', label: '横' },
-]
-const MODES: { value: RenderMode; label: string }[] = [{ value: 'solid', label: 'ソリッド' }, { value: 'wire', label: 'ワイヤー' }, { value: 'xray', label: '透過' }]
+const ANGLES: ViewAngle[] = ['iso', 'top', 'front', 'side']
+const MODES: RenderMode[] = ['solid', 'wire', 'xray']
 
 export function ModelPreview({ path, color, onColor, height }: { path: string; color: string | null; onColor: (hex: string) => void; height: number }) {
   const [expanded, setExpanded] = useState(false)
@@ -29,6 +28,7 @@ export function ModelPreview({ path, color, onColor, height }: { path: string; c
 function PreviewPane({ path, color, onColor, height, onExpand, onClose }: {
   path: string; color: string; onColor: (hex: string) => void; height: number | string; onExpand?: () => void; onClose?: () => void
 }) {
+  const { t } = useTranslation()
   const [angle, setAngle] = useState<ViewAngle>('iso')
   const [nonce, setNonce] = useState(0)
   const [mode, setMode] = useState<RenderMode>('solid')
@@ -48,10 +48,10 @@ function PreviewPane({ path, color, onColor, height, onExpand, onClose }: {
       {/* 上: 視点とモード */}
       <Stack direction="row" spacing={1} sx={{ position: 'absolute', top: 8, left: 8, right: 8 }} alignItems="flex-start">
         <ToggleButtonGroup size="small" exclusive value={angle} onChange={(_, v) => { if (v) setAngle(v); setNonce((n) => n + 1) }} sx={glass}>
-          {ANGLES.map((a) => <ToggleButton key={a.value} value={a.value} sx={{ px: 1.25, py: 0.25 }}>{a.label}</ToggleButton>)}
+          {ANGLES.map((a) => <ToggleButton key={a} value={a} sx={{ px: 1.25, py: 0.25 }}>{t(`preview.angle.${a}`)}</ToggleButton>)}
         </ToggleButtonGroup>
         <ToggleButtonGroup size="small" exclusive value={mode} onChange={(_, v) => v && setMode(v)} sx={glass}>
-          {MODES.map((m) => <ToggleButton key={m.value} value={m.value} sx={{ px: 1.25, py: 0.25 }}>{m.label}</ToggleButton>)}
+          {MODES.map((m) => <ToggleButton key={m} value={m} sx={{ px: 1.25, py: 0.25 }}>{t(`preview.mode.${m}`)}</ToggleButton>)}
         </ToggleButtonGroup>
         <Box sx={{ flex: 1 }} />
         {onClose && <IconButton onClick={onClose} sx={glass}><CloseOutlined /></IconButton>}
@@ -62,19 +62,19 @@ function PreviewPane({ path, color, onColor, height, onExpand, onClose }: {
         {stats && (
           <Box sx={{ ...glass, px: 1.25, py: 0.5, borderRadius: 1.5, fontSize: 11, lineHeight: 1.5, color: 'text.secondary', fontVariantNumeric: 'tabular-nums' }}>
             <div>{stats.size.map(fmt.mm).join(' × ')} mm</div>
-            <div>頂点 {stats.vertices.toLocaleString()} · 三角形 {stats.triangles.toLocaleString()}</div>
+            <div>{t('preview.stats', { vertices: stats.vertices.toLocaleString(), triangles: stats.triangles.toLocaleString() })}</div>
           </Box>
         )}
         <Box sx={{ flex: 1 }} />
         {parts.length > 1 && (
           <Select size="small" value={part ?? -1} onChange={(e) => { const v = Number(e.target.value); setPart(v < 0 ? null : v) }} sx={{ ...glass, fontSize: 12, maxWidth: 200 }}>
-            <MenuItem value={-1}>すべてのパーツ（{parts.length}）</MenuItem>
-            {parts.map((p, i) => <MenuItem key={i} value={i}>{p}</MenuItem>)}
+            <MenuItem value={-1}>{t('preview.allParts', { count: parts.length })}</MenuItem>
+            {parts.map((p, i) => <MenuItem key={i} value={i}>{p || t('domain.part', { n: i + 1 })}</MenuItem>)}
           </Select>
         )}
-        <Tooltip title="色"><IconButton size="small" onClick={(e) => setPalette(e.currentTarget)} sx={glass}><PaletteOutlined fontSize="small" sx={{ color }} /></IconButton></Tooltip>
-        <Tooltip title="グリッド"><IconButton size="small" onClick={() => setGrid(!grid)} sx={{ ...glass, color: grid ? 'primary.main' : undefined }}><GridOnOutlined fontSize="small" /></IconButton></Tooltip>
-        {onExpand && <Tooltip title="拡大表示"><IconButton size="small" onClick={onExpand} sx={glass}><OpenInFullOutlined fontSize="small" /></IconButton></Tooltip>}
+        <Tooltip title={t('preview.color')}><IconButton size="small" onClick={(e) => setPalette(e.currentTarget)} sx={glass}><PaletteOutlined fontSize="small" sx={{ color }} /></IconButton></Tooltip>
+        <Tooltip title={t('preview.grid')}><IconButton size="small" onClick={() => setGrid(!grid)} sx={{ ...glass, color: grid ? 'primary.main' : undefined }}><GridOnOutlined fontSize="small" /></IconButton></Tooltip>
+        {onExpand && <Tooltip title={t('preview.expand')}><IconButton size="small" onClick={onExpand} sx={glass}><OpenInFullOutlined fontSize="small" /></IconButton></Tooltip>}
       </Stack>
 
       <Popover open={!!palette} anchorEl={palette} onClose={() => setPalette(null)} anchorOrigin={{ vertical: 'top', horizontal: 'center' }} transformOrigin={{ vertical: 'bottom', horizontal: 'center' }}>
@@ -85,7 +85,7 @@ function PreviewPane({ path, color, onColor, height, onExpand, onClose }: {
               outline: c.toLowerCase() === color.toLowerCase() ? 2 : 0, outlineColor: 'primary.main', outlineOffset: 2,
             }} />
           ))}
-          <Tooltip title="ほかの色">
+          <Tooltip title={t('preview.otherColor')}>
             <Box component="label" sx={{ width: 22, height: 22, borderRadius: '50%', cursor: 'pointer', background: 'conic-gradient(red, yellow, lime, cyan, blue, magenta, red)', position: 'relative' }}>
               <input type="color" value={color} onChange={(e) => onColor(e.target.value.toUpperCase())} style={{ opacity: 0, position: 'absolute', inset: 0, cursor: 'pointer' }} />
             </Box>

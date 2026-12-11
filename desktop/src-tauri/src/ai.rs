@@ -42,7 +42,7 @@ pub fn ai_set_key(key: String) -> R<()> {
 
 /// 構造化出力（JSON Schema）で 1 回呼んで、結果の JSON を返す。
 async fn ask(system: &str, user: String, schema: Value) -> R<Value> {
-    let key = api_key().ok_or("Anthropic の API キーが設定されていません（設定画面で入力できます）")?;
+    let key = api_key().ok_or_else(|| err!("ai.noKey"))?;
     let body = json!({
         "model": MODEL,
         "max_tokens": 16000,
@@ -64,25 +64,25 @@ async fn ask(system: &str, user: String, schema: Value) -> R<Value> {
         .json(&body)
         .send()
         .await
-        .map_err(|e| format!("Claude API に繋がりません（{e}）"))?;
+        .map_err(|e| err!("ai.connect", detail = e))?;
     let status = res.status();
-    let v: Value = res.json().await.map_err(|_| "Claude API の応答を読めませんでした")?;
+    let v: Value = res.json().await.map_err(|_| err!("ai.badResponse"))?;
     if !status.is_success() {
         let msg = v["error"]["message"].as_str().unwrap_or("");
         return Err(match status.as_u16() {
-            401 => "API キーが正しくありません".into(),
-            429 => "Claude API の利用上限に達しました。しばらくしてからお試しください".into(),
-            529 | 503 => "Claude API が混み合っています。しばらくしてからお試しください".into(),
-            s => format!("Claude API エラー（HTTP {s}）{msg}"),
+            401 => err!("ai.invalidKey"),
+            429 => err!("ai.rateLimited"),
+            529 | 503 => err!("ai.overloaded"),
+            s => err!("ai.http", status = s, detail = msg),
         });
     }
     match v["stop_reason"].as_str() {
-        Some("refusal") => return Err("AI がこの依頼を処理できませんでした".into()),
-        Some("max_tokens") => return Err("AI の応答が長すぎて途中で切れました".into()),
+        Some("refusal") => return Err(err!("ai.refusal")),
+        Some("max_tokens") => return Err(err!("ai.truncated")),
         _ => {}
     }
     let text: String = v["content"].as_array().into_iter().flatten().filter(|b| b["type"] == "text").filter_map(|b| b["text"].as_str()).collect();
-    serde_json::from_str(&text).map_err(|_| "AI の応答を JSON として読めませんでした".to_string())
+    serde_json::from_str(&text).map_err(|_| err!("ai.badJson"))
 }
 
 fn strings(v: &Value) -> Vec<String> {

@@ -313,7 +313,7 @@ pub fn patch(conn: &Connection, table: &str, allowed: &[&str], id: i64, fields: 
     for (key, value) in fields {
         let col = to_snake(key);
         if !allowed.contains(&col.as_str()) {
-            return Err(format!("{table}.{col} は変更できません"));
+            return Err(format!("{table}.{col} is not editable"));
         }
         let sql = format!("UPDATE {table} SET {col} = ?1 WHERE id = ?2");
         match value {
@@ -322,7 +322,7 @@ pub fn patch(conn: &Connection, table: &str, allowed: &[&str], id: i64, fields: 
             serde_json::Value::Number(n) if n.is_i64() => conn.execute(&sql, params![n.as_i64(), id]),
             serde_json::Value::Number(n) => conn.execute(&sql, params![n.as_f64(), id]),
             serde_json::Value::String(s) => conn.execute(&sql, params![s, id]),
-            _ => return Err(format!("{col} の値の形が不正です")),
+            _ => return Err(format!("invalid value for {col}")),
         }
         .s()?;
     }

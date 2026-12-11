@@ -51,7 +51,7 @@ pub async fn fetch(url: &str) -> R<PageInfo> {
     match identify(url) {
         Some(("printables", id)) => printables(&id).await,
         Some((_, id)) => makerworld(&id).await,
-        None => Err("Printables / MakerWorld のモデル URL ではありません".into()),
+        None => Err(err!("sites.unsupportedUrl")),
     }
 }
 
@@ -80,17 +80,17 @@ async fn printables(id: &str) -> R<PageInfo> {
         .json(&json!({ "query": query, "variables": { "id": id } }))
         .send()
         .await
-        .map_err(|e| format!("Printables に繋がりません（{e}）"))?;
+        .map_err(|e| err!("sites.connect", site = "Printables", detail = e))?;
     if !res.status().is_success() {
-        return Err(format!("Printables からの応答を読めませんでした（HTTP {}）", res.status().as_u16()));
+        return Err(err!("sites.badResponse", site = "Printables", detail = format!("HTTP {}", res.status().as_u16())));
     }
-    let body: Value = res.json().await.map_err(|_| "Printables からの応答を読めませんでした（JSON）")?;
+    let body: Value = res.json().await.map_err(|_| err!("sites.badResponse", site = "Printables", detail = "JSON"))?;
     let p = &body["data"]["print"];
     if p.is_null() {
         if let Some(m) = body["errors"][0]["message"].as_str() {
-            return Err(format!("Printables からの応答を読めませんでした（{m}）"));
+            return Err(err!("sites.badResponse", site = "Printables", detail = m));
         }
-        return Err("Printables にモデルが見つかりません（非公開または削除済みかもしれません）".into());
+        return Err(err!("sites.notFound", site = "Printables"));
     }
     let mut image_urls = vec![];
     let path = s(&p["image"]["filePath"]);
@@ -126,17 +126,17 @@ async fn makerworld(id: &str) -> R<PageInfo> {
         .get(format!("https://makerworld.com/api/v1/design-service/design/{id}"))
         .send()
         .await
-        .map_err(|e| format!("MakerWorld に繋がりません（{e}）"))?;
-    let not_found = "MakerWorld にモデルが見つかりません（非公開または削除済みかもしれません）";
+        .map_err(|e| err!("sites.connect", site = "MakerWorld", detail = e))?;
+    let not_found = || err!("sites.notFound", site = "MakerWorld");
     if res.status().as_u16() == 404 {
-        return Err(not_found.into());
+        return Err(not_found());
     }
     if !res.status().is_success() {
-        return Err(format!("MakerWorld からの応答を読めませんでした（HTTP {}）", res.status().as_u16()));
+        return Err(err!("sites.badResponse", site = "MakerWorld", detail = format!("HTTP {}", res.status().as_u16())));
     }
-    let d: Value = res.json().await.map_err(|_| "MakerWorld からの応答を読めませんでした（JSON）")?;
+    let d: Value = res.json().await.map_err(|_| err!("sites.badResponse", site = "MakerWorld", detail = "JSON"))?;
     if d["id"].is_null() {
-        return Err(not_found.into());
+        return Err(not_found());
     }
     // プロファイル（instance）ごとに設定が違うので、既定のものを優先し、なければ全体から拾う
     let instances = d["instances"].as_array().cloned().unwrap_or_default();
@@ -193,7 +193,7 @@ pub fn plain_text(html: &str) -> String {
 /// 候補 URL を順に試して画像を一時フォルダへ落とす。
 pub async fn download_image(urls: &[String]) -> R<std::path::PathBuf> {
     let c = client()?;
-    let mut last = "画像の URL がありません".to_string();
+    let mut last = err!("image.noUrl");
     for url in urls {
         match c.get(url).send().await {
             Ok(res) if res.status().is_success() => {
@@ -205,8 +205,8 @@ pub async fn download_image(urls: &[String]) -> R<std::path::PathBuf> {
                 std::fs::write(&dest, bytes).s()?;
                 return Ok(dest);
             }
-            Ok(res) => last = format!("画像を取得できません（HTTP {}）", res.status().as_u16()),
-            Err(e) => last = format!("画像を取得できません（{e}）"),
+            Ok(res) => last = err!("image.download", detail = format!("HTTP {}", res.status().as_u16())),
+            Err(e) => last = err!("image.download", detail = e),
         }
     }
     Err(last)

@@ -6,6 +6,8 @@ import {
 } from '@mui/material'
 import MoreHoriz from '@mui/icons-material/MoreHoriz'
 import SearchOutlined from '@mui/icons-material/SearchOutlined'
+import { useTranslation } from 'react-i18next'
+import i18n from '../i18n'
 import { api, fileUrl, type Model, type PageInfo } from '../api'
 import { useActions } from '../actions'
 import { compareText, findTag, foldKey, isImage, isTagVariant } from '../domain'
@@ -17,6 +19,7 @@ import { modelThumbUrl } from '../three/thumbs'
 // ---------- バージョン ----------
 
 export function VersionsSection({ model }: { model: Model }) {
+  const { t } = useTranslation()
   const { lib, run, openModel } = useStore()
   const [menu, setMenu] = useState<HTMLElement | null>(null)
   const [picking, setPicking] = useState(false)
@@ -29,16 +32,16 @@ export function VersionsSection({ model }: { model: Model }) {
     </ListItemButton>
   )
   return (
-    <Section title="バージョン" action={<IconButton size="small" onClick={(e) => setMenu(e.currentTarget)}><MoreHoriz fontSize="small" /></IconButton>}>
-      <AutoField label="バージョン名" placeholder="v1・改造版など" value={model.versionLabel} onSave={(v) => run(() => api.updateModels([model.id], { versionLabel: v }))} />
-      {parent && <><Typography variant="caption" color="text.secondary" component="div" sx={{ mt: 1.5 }}>元のモデル</Typography>{row(parent)}</>}
-      {variants.length > 0 && <><Typography variant="caption" color="text.secondary" component="div" sx={{ mt: 1.5 }}>派生バージョン</Typography>{variants.map(row)}</>}
-      {!parent && !variants.length && <Typography variant="caption" color="text.secondary" component="p" sx={{ mt: 1 }}>改造版や作り直しを「派生バージョン」として元のモデルと結び付けられます</Typography>}
+    <Section title={t('versions.title')} action={<IconButton size="small" onClick={(e) => setMenu(e.currentTarget)}><MoreHoriz fontSize="small" /></IconButton>}>
+      <AutoField label={t('versions.label')} placeholder={t('versions.labelPlaceholder')} value={model.versionLabel} onSave={(v) => run(() => api.updateModels([model.id], { versionLabel: v }))} />
+      {parent && <><Typography variant="caption" color="text.secondary" component="div" sx={{ mt: 1.5 }}>{t('versions.parent')}</Typography>{row(parent)}</>}
+      {variants.length > 0 && <><Typography variant="caption" color="text.secondary" component="div" sx={{ mt: 1.5 }}>{t('versions.variants')}</Typography>{variants.map(row)}</>}
+      {!parent && !variants.length && <Typography variant="caption" color="text.secondary" component="p" sx={{ mt: 1 }}>{t('versions.hint')}</Typography>}
       <Menu anchorEl={menu} open={!!menu} onClose={() => setMenu(null)}>
-        <MenuItem onClick={async () => { setMenu(null); const id = await run(() => api.createVariant(model.id)); if (id != null) openModel(id) }}>派生バージョンを作成</MenuItem>
-        <MenuItem onClick={() => { setMenu(null); setPicking(true) }}>{parent ? '元のモデルを変更…' : '元のモデルを設定…'}</MenuItem>
+        <MenuItem onClick={async () => { setMenu(null); const id = await run(() => api.createVariant(model.id)); if (id != null) openModel(id) }}>{t('versions.createVariant')}</MenuItem>
+        <MenuItem onClick={() => { setMenu(null); setPicking(true) }}>{parent ? t('versions.changeParent') : t('versions.setParent')}</MenuItem>
         {parent && <Divider />}
-        {parent && <MenuItem sx={{ color: 'error.main' }} onClick={() => { setMenu(null); void run(() => api.updateModels([model.id], { parentId: null })) }}>親子関係を解除</MenuItem>}
+        {parent && <MenuItem sx={{ color: 'error.main' }} onClick={() => { setMenu(null); void run(() => api.updateModels([model.id], { parentId: null })) }}>{t('versions.unlink')}</MenuItem>}
       </Menu>
       <ParentPicker open={picking} model={model} onClose={() => setPicking(false)} />
     </Section>
@@ -46,6 +49,7 @@ export function VersionsSection({ model }: { model: Model }) {
 }
 
 function ParentPicker({ open, model, onClose }: { open: boolean; model: Model; onClose: () => void }) {
+  const { t } = useTranslation()
   const { lib, run } = useStore()
   const [q, setQ] = useState('')
   const [picked, setPicked] = useState<number | null>(null)
@@ -60,9 +64,9 @@ function ParentPicker({ open, model, onClose }: { open: boolean; model: Model; o
   const items = lib.snap.models.filter((m) => !excluded.has(m.id) && (!ql || `${m.name}\n${m.designer}`.toLowerCase().includes(ql))).sort((a, b) => compareText(a.name, b.name))
   return (
     <Dialog open={open} onClose={onClose} maxWidth="sm" fullWidth TransitionProps={{ onEnter: () => { setQ(''); setPicked(model.parentId) } }}>
-      <DialogTitle>元のモデルを選択<Typography variant="body2" color="text.secondary">「{model.name}」の元になったモデル（リミックス元・旧版）を選びます</Typography></DialogTitle>
+      <DialogTitle>{t('versions.pickParent')}<Typography variant="body2" color="text.secondary">{t('versions.pickParentHint', { name: model.name })}</Typography></DialogTitle>
       <DialogContent>
-        <TextField autoFocus fullWidth size="small" placeholder="名前・作者で検索" value={q} onChange={(e) => setQ(e.target.value)}
+        <TextField autoFocus fullWidth size="small" placeholder={t('versions.searchPlaceholder')} value={q} onChange={(e) => setQ(e.target.value)}
           InputProps={{ startAdornment: <InputAdornment position="start"><SearchOutlined fontSize="small" /></InputAdornment> }} />
         <List dense sx={{ height: 360, overflowY: 'auto', mt: 1 }}>
           {items.map((m) => (
@@ -74,8 +78,8 @@ function ParentPicker({ open, model, onClose }: { open: boolean; model: Model; o
         </List>
       </DialogContent>
       <DialogActions>
-        <Button onClick={onClose}>キャンセル</Button>
-        <Button variant="contained" disabled={picked == null} onClick={() => { void run(() => api.updateModels([model.id], { parentId: picked })); onClose() }}>設定</Button>
+        <Button onClick={onClose}>{t('common.cancel')}</Button>
+        <Button variant="contained" disabled={picked == null} onClick={() => { void run(() => api.updateModels([model.id], { parentId: picked })); onClose() }}>{t('versions.set')}</Button>
       </DialogActions>
     </Dialog>
   )
@@ -87,6 +91,7 @@ type FieldKey = 'name' | 'designer' | 'notes' | 'nozzle' | 'layerHeight' | 'mate
 interface Field { key: FieldKey; label: string; current: string; next: string; on: boolean }
 
 export function PageImportDialog({ open, model, onClose }: { open: boolean; model: Model; onClose: () => void }) {
+  const { t } = useTranslation()
   const { lib, run, notify } = useStore()
   const actions = useActions()
   const [phase, setPhase] = useState<{ kind: 'loading' } | { kind: 'failed'; message: string } | { kind: 'loaded'; info: PageInfo }>({ kind: 'loading' })
@@ -103,14 +108,14 @@ export function PageImportDialog({ open, model, onClose }: { open: boolean; mode
   useEffect(() => { if (open) fetch() }, [open])
 
   const prepare = (info: PageInfo) => {
-    const nameIsDefault = !model.name.trim() || model.name === '新しいモデル'
+    const nameIsDefault = !model.name.trim() || ['ja', 'en'].some((lng) => model.name === t('domain.newModel', { lng }))
     const cands: [FieldKey, string, string, string, boolean][] = [
-      ['name', '名前', model.name, info.name, nameIsDefault],
-      ['designer', '作者', model.designer, info.designer, !model.designer],
-      ['notes', model.notes ? 'メモ（概要を末尾に追記）' : 'メモ（概要）', model.notes, info.summary, !model.notes],
-      ['nozzle', 'ノズル径', model.nozzle, info.nozzle, !model.nozzle],
-      ['layerHeight', '積層ピッチ', model.layerHeight, info.layerHeight, !model.layerHeight],
-      ['material', '素材', model.material, info.material, !model.material],
+      ['name', t('common.name'), model.name, info.name, nameIsDefault],
+      ['designer', t('library.col.designer'), model.designer, info.designer, !model.designer],
+      ['notes', model.notes ? t('pageImport.notesAppend') : t('pageImport.notes'), model.notes, info.summary, !model.notes],
+      ['nozzle', t('detail.settings.nozzle'), model.nozzle, info.nozzle, !model.nozzle],
+      ['layerHeight', t('detail.settings.layerHeight'), model.layerHeight, info.layerHeight, !model.layerHeight],
+      ['material', t('detail.settings.material'), model.material, info.material, !model.material],
     ]
     setFields(cands.filter(([k, , cur, next]) => next && cur !== next && !(k === 'notes' && cur.includes(next))).map(([key, label, current, next, on]) => ({ key, label, current, next, on })))
     // 既存タグ（表記ゆれ含む）はその名前に寄せて最初から選ぶ。新しいタグは選ばずに出す
@@ -138,7 +143,7 @@ export function PageImportDialog({ open, model, onClose }: { open: boolean; mode
       if (ok === undefined) { setApplying(false); return }
     }
     setApplying(false)
-    notify('取り込みました', 'success')
+    notify(t('pageImport.done'), 'success')
     onClose()
   }
 
@@ -146,10 +151,10 @@ export function PageImportDialog({ open, model, onClose }: { open: boolean; mode
   const none = !fields.some((f) => f.on) && !tags.some((t) => t.on) && !addImage
   return (
     <Dialog open={open} onClose={onClose} maxWidth="sm" fullWidth>
-      <DialogTitle>配布ページから取り込み</DialogTitle>
+      <DialogTitle>{t('pageImport.title')}</DialogTitle>
       <DialogContent dividers>
         {phase.kind === 'loading' && <Stack alignItems="center" sx={{ py: 6 }}><CircularProgress size={28} /></Stack>}
-        {phase.kind === 'failed' && <Typography color="error">取り込めませんでした: {phase.message}</Typography>}
+        {phase.kind === 'failed' && <Typography color="error">{t('pageImport.failed', { detail: phase.message })}</Typography>}
         {phase.kind === 'loaded' && (
           <Stack spacing={2}>
             <Stack direction="row" spacing={1.5} alignItems="center">
@@ -159,7 +164,7 @@ export function PageImportDialog({ open, model, onClose }: { open: boolean; mode
                 <Typography variant="caption" color="text.secondary">{[phase.info.site === 'printables' ? 'Printables' : 'MakerWorld', phase.info.designer, phase.info.category].filter(Boolean).join(' · ')}</Typography>
               </Box>
             </Stack>
-            {nothing && <Typography color="text.secondary">新しく取り込める情報はありません</Typography>}
+            {nothing && <Typography color="text.secondary">{t('pageImport.nothing')}</Typography>}
             {fields.map((f, i) => (
               <FormControlLabel key={f.key} sx={{ alignItems: 'flex-start', m: 0 }}
                 control={<Checkbox size="small" checked={f.on} onChange={(e) => setFields(fields.map((x, j) => (j === i ? { ...x, on: e.target.checked } : x)))} sx={{ mt: -0.75 }} />}
@@ -179,11 +184,11 @@ export function PageImportDialog({ open, model, onClose }: { open: boolean; mode
             ))}
             {phase.info.imageUrls.length > 0 && (
               <FormControlLabel control={<Checkbox size="small" checked={addImage} onChange={(e) => setAddImage(e.target.checked)} />}
-                label={<>メイン画像を追加してサムネイルにする{hasImage && <Typography variant="caption" color="text.secondary"> 画像はすでにあります</Typography>}</>} />
+                label={<>{t('pageImport.addImage')}{hasImage && <Typography variant="caption" color="text.secondary"> {t('pageImport.hasImage')}</Typography>}</>} />
             )}
             {tags.length > 0 && (
               <Box>
-                <Typography variant="caption" color="text.secondary">タグ（既にあるタグは選択済み）</Typography>
+                <Typography variant="caption" color="text.secondary">{t('pageImport.tags')}</Typography>
                 <Box sx={{ display: 'flex', flexWrap: 'wrap', gap: 0.75, mt: 0.5 }}>
                   {tags.map((t, i) => (
                     <Chip key={t.name} size="small" label={t.name} color={t.on ? 'primary' : 'default'} variant={t.on ? 'filled' : 'outlined'}
@@ -196,10 +201,10 @@ export function PageImportDialog({ open, model, onClose }: { open: boolean; mode
         )}
       </DialogContent>
       <DialogActions>
-        {applying && addImage && <Typography variant="caption" color="text.secondary" sx={{ mr: 'auto', ml: 1 }}>画像をダウンロード中…</Typography>}
-        <Button onClick={onClose}>{phase.kind === 'failed' ? '閉じる' : 'キャンセル'}</Button>
-        {phase.kind === 'failed' && <Button variant="contained" onClick={fetch}>再試行</Button>}
-        {phase.kind === 'loaded' && <Button variant="contained" disabled={none || applying} onClick={() => apply(phase.info)}>適用</Button>}
+        {applying && addImage && <Typography variant="caption" color="text.secondary" sx={{ mr: 'auto', ml: 1 }}>{t('pageImport.downloading')}</Typography>}
+        <Button onClick={onClose}>{phase.kind === 'failed' ? t('common.close') : t('common.cancel')}</Button>
+        {phase.kind === 'failed' && <Button variant="contained" onClick={fetch}>{t('pageImport.retry')}</Button>}
+        {phase.kind === 'loaded' && <Button variant="contained" disabled={none || applying} onClick={() => apply(phase.info)}>{t('pageImport.apply')}</Button>}
       </DialogActions>
     </Dialog>
   )
@@ -230,9 +235,9 @@ const loadImg = (src: string) => new Promise<HTMLImageElement>((res, rej) => { c
 async function makeCard(lib: ReturnType<typeof useLib>, model: Model): Promise<Blob> {
   const W = 600, H = 375, S = 2
   const g = lib.files(model.id).find((f) => f.kind === 'gcode')
-  const chips = [g?.printTime && `⏱ ${g.printTime}`, g?.filament && `⚖ ${g.filament}`, model.material && `● ${model.material}`, model.layerHeight && `≡ ${model.layerHeight}`, model.supports && `サポート ${model.supports}`].filter(Boolean) as string[]
+  const chips = [g?.printTime && `⏱ ${g.printTime}`, g?.filament && `⚖ ${g.filament}`, model.material && `● ${model.material}`, model.layerHeight && `≡ ${model.layerHeight}`, model.supports && i18n.t('card.supports', { value: model.supports })].filter(Boolean) as string[]
   const hasLink = /^https?:\/\/[^/]+/.test(model.url)
-  const byline = model.designer || (hasLink ? '' : '自作')
+  const byline = model.designer || (hasLink ? '' : i18n.t('card.original'))
   const link = hasLink ? model.url.replace(/^https?:\/\/(www\.)?/, '') : ''
   const font = '-apple-system, BlinkMacSystemFont, "Segoe UI", "Hiragino Sans", "Yu Gothic UI", sans-serif'
 
@@ -285,7 +290,7 @@ async function makeCard(lib: ReturnType<typeof useLib>, model: Model): Promise<B
     y += 36
   }
   if (link) { c.fillStyle = '#999'; c.font = `12px ${font}`; c.fillText(link, 24, y) }
-  return new Promise((res, rej) => canvas.toBlob((b) => (b ? res(b) : rej(new Error('画像を作れませんでした'))), 'image/png'))
+  return new Promise((res, rej) => canvas.toBlob((b) => (b ? res(b) : rej(new Error(i18n.t('card.renderFailed')))), 'image/png'))
 }
 
 function wrap(c: CanvasRenderingContext2D, text: string, width: number) {

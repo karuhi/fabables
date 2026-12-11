@@ -4,6 +4,7 @@ import { Box, Button, Chip, CircularProgress, Divider, IconButton, Link, Paper, 
 import DeleteOutline from '@mui/icons-material/DeleteOutline'
 import FolderCopyOutlined from '@mui/icons-material/FolderCopyOutlined'
 import FolderOpenOutlined from '@mui/icons-material/FolderOpenOutlined'
+import { useTranslation } from 'react-i18next'
 import { api, type LibFile, type Model } from '../api'
 import { useActions } from '../actions'
 import { fmt, similarNameKey } from '../domain'
@@ -11,13 +12,14 @@ import { EmptyState, ModelThumb, PageHeader } from '../components/ui'
 import { useStore } from '../store'
 
 export function DuplicatesView() {
+  const { t } = useTranslation()
   const [tab, setTab] = useState<'files' | 'names'>('files')
   return (
     <Box sx={{ display: 'flex', flexDirection: 'column', height: '100%', minHeight: 0 }}>
-      <PageHeader title="重複">
+      <PageHeader title={t('duplicates.title')}>
         <Tabs value={tab} onChange={(_, v) => setTab(v)} sx={{ minHeight: 36, '& .MuiTab-root': { minHeight: 36, py: 0 } }}>
-          <Tab value="files" label="同じファイル" />
-          <Tab value="names" label="似た名前のモデル" />
+          <Tab value="files" label={t('duplicates.sameFiles')} />
+          <Tab value="names" label={t('duplicates.similarNames')} />
         </Tabs>
       </PageHeader>
       <Box sx={{ flex: 1, overflowY: 'auto' }}>{tab === 'files' ? <SameFiles /> : <SimilarNames />}</Box>
@@ -26,6 +28,7 @@ export function DuplicatesView() {
 }
 
 function SameFiles() {
+  const { t } = useTranslation()
   const { lib, notify } = useStore()
   const actions = useActions()
   // 結果は id だけ持ち、表示は最新のスナップショットから引く（削除するとその場で消える）
@@ -44,10 +47,10 @@ function SameFiles() {
 
   if (!groups) {
     return (
-      <EmptyState icon={<FolderCopyOutlined fontSize="inherit" />} title="同じ中身のファイルを探します">
-        <Typography variant="body2">ライブラリ内の全ファイルをサイズで絞り込み、中身（SHA-256）が一致するものをまとめます。</Typography>
+      <EmptyState icon={<FolderCopyOutlined fontSize="inherit" />} title={t('duplicates.scanTitle')}>
+        <Typography variant="body2">{t('duplicates.scanHint')}</Typography>
         <Button variant="contained" onClick={scan} disabled={scanning} startIcon={scanning ? <CircularProgress size={16} color="inherit" /> : undefined}>
-          {scanning ? '調べています…' : '重複を探す'}
+          {scanning ? t('duplicates.scanning') : t('nav.findDuplicates')}
         </Button>
       </EmptyState>
     )
@@ -56,9 +59,9 @@ function SameFiles() {
     <Box sx={{ p: 3 }}>
       <Stack direction="row" alignItems="center" spacing={2} sx={{ mb: 2 }}>
         <Typography variant="body2" color="text.secondary" sx={{ flex: 1 }}>
-          {live.length ? `${live.length} 組の重複。古い 1 つを残して消すと ${fmt.bytes(reclaim)} 空きます。` : '重複しているファイルはありません。'}
+          {live.length ? t('duplicates.summary', { count: live.length, size: fmt.bytes(reclaim) }) : t('duplicates.none')}
         </Typography>
-        <Button onClick={scan} disabled={scanning} startIcon={scanning ? <CircularProgress size={16} /> : undefined}>もう一度調べる</Button>
+        <Button onClick={scan} disabled={scanning} startIcon={scanning ? <CircularProgress size={16} /> : undefined}>{t('duplicates.rescan')}</Button>
       </Stack>
       <Stack spacing={1.5}>
         {live.map((g) => (
@@ -74,13 +77,13 @@ function SameFiles() {
                 <Stack key={f.id} direction="row" alignItems="center" spacing={1.5} sx={{ px: 2, py: 0.75 }}>
                   <Box sx={{ flex: 1, minWidth: 0 }}>
                     <Stack direction="row" alignItems="center" spacing={1}>
-                      {m ? <ModelLink model={m} /> : <Typography variant="body2" color="text.secondary">作品なし</Typography>}
-                      {i === 0 && <Chip size="small" label="最初に追加" sx={{ height: 20, fontSize: 11 }} />}
+                      {m ? <ModelLink model={m} /> : <Typography variant="body2" color="text.secondary">{t('gcode.noModel')}</Typography>}
+                      {i === 0 && <Chip size="small" label={t('duplicates.firstAdded')} sx={{ height: 20, fontSize: 11 }} />}
                     </Stack>
                     <Typography variant="caption" color="text.secondary" noWrap component="div">{f.fileName} · {fmt.date(f.addedAt)}</Typography>
                   </Box>
-                  <Tooltip title="フォルダに表示"><IconButton size="small" onClick={() => actions.reveal(f.path)}><FolderOpenOutlined fontSize="small" /></IconButton></Tooltip>
-                  <Tooltip title="ゴミ箱に入れる"><IconButton size="small" onClick={() => actions.deleteFiles([f])}><DeleteOutline fontSize="small" /></IconButton></Tooltip>
+                  <Tooltip title={t('file.reveal')}><IconButton size="small" onClick={() => actions.reveal(f.path)}><FolderOpenOutlined fontSize="small" /></IconButton></Tooltip>
+                  <Tooltip title={t('common.moveToTrash')}><IconButton size="small" onClick={() => actions.deleteFiles([f])}><DeleteOutline fontSize="small" /></IconButton></Tooltip>
                 </Stack>
               )
             })}
@@ -98,6 +101,7 @@ function ModelLink({ model }: { model: Model }) {
 
 /** "Benchy (2)" と "benchy - 12345" のように、同じものを別々に取り込んだらしいモデル。 */
 function SimilarNames() {
+  const { t } = useTranslation()
   const { lib, openModel } = useStore()
   const actions = useActions()
   const groups = useMemo(() => {
@@ -108,10 +112,10 @@ function SimilarNames() {
     }
     return [...by.values()].filter((g) => g.length > 1).map((g) => [...g].sort((a, b) => a.createdAt - b.createdAt))
   }, [lib])
-  if (!groups.length) return <EmptyState title="似た名前のモデルはありません" />
+  if (!groups.length) return <EmptyState title={t('duplicates.noSimilar')} />
   return (
     <Box sx={{ p: 3 }}>
-      <Typography variant="body2" color="text.secondary" sx={{ mb: 2 }}>大文字小文字・記号・末尾の番号を無視して同じ名前になるモデルです。中身を見比べて、不要な方を削除してください。</Typography>
+      <Typography variant="body2" color="text.secondary" sx={{ mb: 2 }}>{t('duplicates.similarHint')}</Typography>
       <Stack spacing={1.5}>
         {groups.map((g) => (
           <Paper key={g[0].id} variant="outlined" sx={{ p: 1.5, borderRadius: 2 }}>
@@ -121,9 +125,9 @@ function SimilarNames() {
                   <Box onClick={() => openModel(m.id)} sx={{ cursor: 'pointer' }}><ModelThumb model={m} sx={{ width: '100%', aspectRatio: '1', height: 'auto' }} /></Box>
                   <ModelLink model={m} />
                   <Typography variant="caption" color="text.secondary">
-                    {fmt.date(m.createdAt)} · ファイル {lib.files(m.id).length}
+                    {fmt.date(m.createdAt)} · {t('duplicates.fileCount', { count: lib.files(m.id).length })}
                   </Typography>
-                  <Button size="small" color="error" startIcon={<DeleteOutline />} onClick={() => actions.deleteModels([m])} sx={{ alignSelf: 'flex-start' }}>削除…</Button>
+                  <Button size="small" color="error" startIcon={<DeleteOutline />} onClick={() => actions.deleteModels([m])} sx={{ alignSelf: 'flex-start' }}>{t('common.deleteEllipsis')}</Button>
                 </Stack>
               ))}
             </Stack>

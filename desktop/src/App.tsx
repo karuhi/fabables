@@ -21,6 +21,7 @@ import NotesOutlined from '@mui/icons-material/NotesOutlined'
 import SellOutlined from '@mui/icons-material/SellOutlined'
 import SettingsOutlined from '@mui/icons-material/SettingsOutlined'
 import { getCurrentWebview } from '@tauri-apps/api/webview'
+import { useTranslation } from 'react-i18next'
 import { api, type Collection } from './api'
 import { useActions } from './actions'
 import { draggingOut } from './dragout'
@@ -36,13 +37,17 @@ import { CollectionView } from './features/Collections'
 import { AllTagsView, TagView, TagCleanupDialog, TagsAIBulkDialog } from './features/Tags'
 import { SettingsDialog } from './features/Settings'
 import type { ThemePreference } from './themeColors'
+import type { LanguagePreference } from './i18n'
 
 const SIDEBAR = 248
 
-export function App({ themePreference, onThemePreferenceChange }: {
+export function App({ themePreference, onThemePreferenceChange, languagePreference, onLanguagePreferenceChange }: {
   themePreference: ThemePreference
   onThemePreferenceChange: (value: ThemePreference) => void
+  languagePreference: LanguagePreference
+  onLanguagePreferenceChange: (value: LanguagePreference) => void
 }) {
+  const { t } = useTranslation()
   const { view, openModelId, setView } = useStore()
   const lib = useLib()
   const actions = useActions()
@@ -87,7 +92,7 @@ export function App({ themePreference, onThemePreferenceChange }: {
   else if (view.kind === 'tags') body = <AllTagsView />
   else body = <TagView key={view.id} id={view.id} />
 
-  const dropLabel = target === 'model' ? 'このモデルにファイルを追加' : target === 'loose' ? '作品なしの G-Code として追加' : '新しいモデルとして追加（G-Code だけなら G-Code 一覧へ）'
+  const dropLabel = target === 'model' ? t('drop.toModel') : target === 'loose' ? t('drop.loose') : t('drop.auto')
 
   return (
     <Box sx={{ display: 'flex', height: '100vh', bgcolor: 'background.default' }}>
@@ -99,13 +104,14 @@ export function App({ themePreference, onThemePreferenceChange }: {
             <Stack alignItems="center" spacing={1}>
               <FileDownloadOutlined color="primary" sx={{ fontSize: 56 }} />
               <Typography variant="h6">{dropLabel}</Typography>
-              <Typography variant="body2" color="text.secondary">ZIP やフォルダは中身を展開して取り込みます</Typography>
+              <Typography variant="body2" color="text.secondary">{t('drop.hint')}</Typography>
             </Stack>
           </Box>
         )}
       </Box>
       <SettingsDialog open={settings} onClose={() => setSettings(false)}
-        themePreference={themePreference} onThemePreferenceChange={onThemePreferenceChange} />
+        themePreference={themePreference} onThemePreferenceChange={onThemePreferenceChange}
+        languagePreference={languagePreference} onLanguagePreferenceChange={onLanguagePreferenceChange} />
       <DiscoverDialog open={discover} onClose={() => setDiscover(false)} />
     </Box>
   )
@@ -114,6 +120,7 @@ export function App({ themePreference, onThemePreferenceChange }: {
 // ---------- サイドバー ----------
 
 function Sidebar({ onSettings, onDiscover }: { onSettings: () => void; onDiscover: () => void }) {
+  const { t } = useTranslation()
   const { view, setView, openModelId, run } = useStore()
   const lib = useLib()
   const dialogs = useDialogs()
@@ -129,7 +136,7 @@ function Sidebar({ onSettings, onDiscover }: { onSettings: () => void; onDiscove
   const gcodeCount = lib.snap.files.filter((f) => f.kind === 'gcode').length
 
   const newCollection = async (parentId: number | null) => {
-    const name = await dialogs.prompt({ title: parentId ? 'サブコレクションを作成' : '新しいコレクション', label: '名前', initial: '新しいコレクション', ok: '作成' })
+    const name = await dialogs.prompt({ title: parentId ? t('nav.newSubcollection') : t('nav.newCollection'), label: t('common.name'), initial: t('nav.newCollection'), ok: t('common.create') })
     if (!name) return
     const id = await run(() => api.createCollection(name, parentId))
     if (id != null) { setCollOpen(true); setView({ kind: 'collection', id }) }
@@ -166,13 +173,13 @@ function Sidebar({ onSettings, onDiscover }: { onSettings: () => void; onDiscove
       <Box sx={{ flex: 1, overflowY: 'auto', px: 1, pt: 1.5 }}>
         {/* コレクション・タグはライブラリを絞り込む切り口なので、G-Code と同じく子として並べる */}
         <List dense disablePadding>
-          {item({ kind: 'library' }, 'ライブラリ', <GridViewOutlined fontSize="small" />, lib.snap.models.length)}
-          {item({ kind: 'gcode' }, 'G-Code', <NotesOutlined fontSize="small" />, gcodeCount, loose > 0 ? <Tooltip title={`作品なし ${loose} 件`}><Badge color="primary" variant="dot" sx={{ mr: 1 }} /></Tooltip> : undefined, 1)}
+          {item({ kind: 'library' }, t('nav.library'), <GridViewOutlined fontSize="small" />, lib.snap.models.length)}
+          {item({ kind: 'gcode' }, 'G-Code', <NotesOutlined fontSize="small" />, gcodeCount, loose > 0 ? <Tooltip title={t('nav.looseGcode', { count: loose })}><Badge color="primary" variant="dot" sx={{ mr: 1 }} /></Tooltip> : undefined, 1)}
           <ListItemButton dense selected={inCollection && !collOpen} onClick={() => setCollOpen(!collOpen)} aria-expanded={collOpen}
             sx={{ py: 0.5, pl: 2 + 1.75, '&:hover .coll-add, &:focus-within .coll-add': { opacity: 1 } }}>
             <ListItemIcon sx={{ minWidth: 32, color: 'text.secondary' }}><FolderOutlined fontSize="small" /></ListItemIcon>
-            <ListItemText primary="コレクション" primaryTypographyProps={{ noWrap: true, fontSize: 13 }} />
-            <Tooltip title="新しいコレクション">
+            <ListItemText primary={t('nav.collections')} primaryTypographyProps={{ noWrap: true, fontSize: 13 }} />
+            <Tooltip title={t('nav.newCollection')}>
               <IconButton className="coll-add" size="small" onClick={(e) => { e.stopPropagation(); void newCollection(null) }}
                 sx={{ p: 0.25, opacity: 0, transition: 'opacity 120ms' }}><AddOutlined sx={{ fontSize: 16 }} /></IconButton>
             </Tooltip>
@@ -182,69 +189,69 @@ function Sidebar({ onSettings, onDiscover }: { onSettings: () => void; onDiscove
             {lib.children(null).length ? collectionTree(null, 2) : (
               <ListItemButton dense onClick={() => void newCollection(null)} sx={{ py: 0.5, pl: 2 + 2 * 1.75 }}>
                 <ListItemIcon sx={{ minWidth: 32, color: 'text.secondary' }}><AddOutlined fontSize="small" /></ListItemIcon>
-                <ListItemText primary="新しいコレクション" primaryTypographyProps={{ noWrap: true, fontSize: 13, color: 'text.secondary' }} />
+                <ListItemText primary={t('nav.newCollection')} primaryTypographyProps={{ noWrap: true, fontSize: 13, color: 'text.secondary' }} />
               </ListItemButton>
             )}
           </Collapse>
           <ListItemButton dense selected={inTags} onClick={() => setView({ kind: 'tags' })} sx={{ py: 0.5, pl: 2 + 1.75 }}>
             <ListItemIcon sx={{ minWidth: 32, color: 'text.secondary' }}><SellOutlined fontSize="small" /></ListItemIcon>
-            <ListItemText primary="タグ" primaryTypographyProps={{ noWrap: true, fontSize: 13 }} />
+            <ListItemText primary={t('nav.tags')} primaryTypographyProps={{ noWrap: true, fontSize: 13 }} />
             <Typography variant="caption" color="text.secondary" sx={{ ml: 1 }}>{lib.snap.tags.length}</Typography>
           </ListItemButton>
         </List>
 
         {/* 履歴は日常の閲覧と分けて下側に */}
         <List dense disablePadding sx={{ mt: 2.5, mb: 1 }}>
-          {item({ kind: 'ledger' }, '印刷台帳', <MenuBookOutlined fontSize="small" />, lib.snap.records.length || undefined)}
+          {item({ kind: 'ledger' }, t('nav.ledger'), <MenuBookOutlined fontSize="small" />, lib.snap.records.length || undefined)}
         </List>
       </Box>
       <Box sx={{ px: 1, py: 0.75, flexShrink: 0 }}>
         <Button size="small" fullWidth variant="outlined" color="inherit"
           aria-haspopup="dialog" startIcon={<ExploreOutlined fontSize="small" />}
           onClick={onDiscover} sx={{ justifyContent: 'flex-start', borderColor: 'divider', px: 1.25 }}>
-          モデルを探す
+          {t('nav.discover')}
         </Button>
       </Box>
       <Divider />
       <Stack direction="row" sx={{ px: 1, py: 0.5, flexShrink: 0 }} alignItems="center">
-        <Tooltip title="設定"><IconButton size="small" onClick={onSettings}><SettingsOutlined fontSize="small" /></IconButton></Tooltip>
+        <Tooltip title={t('settings.title')}><IconButton size="small" onClick={onSettings}><SettingsOutlined fontSize="small" /></IconButton></Tooltip>
         <Box sx={{ flex: 1 }} />
         <Button size="small" color="inherit" aria-haspopup="menu"
           startIcon={<CleaningServicesOutlined fontSize="small" />} endIcon={<ArrowDropDown fontSize="small" />}
           onClick={(e) => setTidyAnchor(e.currentTarget)}
           sx={{ color: is({ kind: 'duplicates' }) ? 'primary.main' : 'text.secondary', fontSize: 12, px: 1 }}>
-          整理
+          {t('nav.tidy')}
         </Button>
       </Stack>
       <Menu open={!!tidyAnchor} anchorEl={tidyAnchor} onClose={() => setTidyAnchor(null)}
         anchorOrigin={{ vertical: 'top', horizontal: 'right' }} transformOrigin={{ vertical: 'bottom', horizontal: 'right' }}>
         <MenuItem dense selected={is({ kind: 'duplicates' })} onClick={() => { setTidyAnchor(null); setView({ kind: 'duplicates' }) }}>
-          <ListItemIcon><FolderCopyOutlined fontSize="small" /></ListItemIcon>重複を探す
+          <ListItemIcon><FolderCopyOutlined fontSize="small" /></ListItemIcon>{t('nav.findDuplicates')}
         </MenuItem>
         <MenuItem dense onClick={() => { setTidyAnchor(null); setCleanup(true) }}>
-          <ListItemIcon><LocalOfferOutlined fontSize="small" /></ListItemIcon>タグの表記ゆれを整理…
+          <ListItemIcon><LocalOfferOutlined fontSize="small" /></ListItemIcon>{t('nav.cleanupTags')}
         </MenuItem>
         <MenuItem dense onClick={() => { setTidyAnchor(null); setBulkAI(true) }}>
-          <ListItemIcon><AutoAwesomeOutlined fontSize="small" /></ListItemIcon>タグなしのモデルに AI でタグ付け…
+          <ListItemIcon><AutoAwesomeOutlined fontSize="small" /></ListItemIcon>{t('nav.aiTagUntagged')}
         </MenuItem>
       </Menu>
 
       <Menu open={!!menu} onClose={() => setMenu(null)} anchorReference="anchorPosition" anchorPosition={menu ? { top: menu.y, left: menu.x } : undefined}>
         {menu && [
-          <MenuItem key="sub" onClick={() => { const c = menu.coll; setMenu(null); void newCollection(c.id) }}>サブコレクションを作成…</MenuItem>,
+          <MenuItem key="sub" onClick={() => { const c = menu.coll; setMenu(null); void newCollection(c.id) }}>{t('nav.newSubcollectionEllipsis')}</MenuItem>,
           <MenuItem key="rename" onClick={async () => {
             const c = menu.coll; setMenu(null)
-            const name = await dialogs.prompt({ title: 'コレクションの名前を変更', label: '名前', initial: c.name, ok: '変更' })
+            const name = await dialogs.prompt({ title: t('nav.renameCollection'), label: t('common.name'), initial: c.name, ok: t('common.change') })
             if (name) await run(() => api.updateRow('collections', c.id, { name }))
-          }}>名前を変更…</MenuItem>,
-          <MenuItem key="zip" onClick={() => { const c = menu.coll; setMenu(null); void actions.exportCollection(c.id) }}>ZIP で書き出し…</MenuItem>,
+          }}>{t('common.renameEllipsis')}</MenuItem>,
+          <MenuItem key="zip" onClick={() => { const c = menu.coll; setMenu(null); void actions.exportCollection(c.id) }}>{t('nav.exportZipEllipsis')}</MenuItem>,
           <Divider key="d" />,
           <MenuItem key="del" sx={{ color: 'error.main' }} onClick={async () => {
             const c = menu.coll; setMenu(null)
             const subs = lib.children(c.id).length
-            const ok = await dialogs.confirm({ title: `コレクション「${c.name}」を削除しますか？`, message: `${subs ? 'サブコレクションも一緒に消えます。' : ''}モデル自体は消えません。`, ok: '削除', destructive: true })
+            const ok = await dialogs.confirm({ title: t('nav.deleteCollectionTitle', { name: c.name }), message: subs ? t('nav.deleteCollectionWithSubs') : t('nav.deleteCollectionMessage'), ok: t('common.delete'), destructive: true })
             if (ok) await run(() => api.deleteRows('collections', [c.id]))
-          }}>削除…</MenuItem>,
+          }}>{t('common.deleteEllipsis')}</MenuItem>,
         ]}
       </Menu>
       <TagCleanupDialog open={cleanup} onClose={() => setCleanup(false)} />

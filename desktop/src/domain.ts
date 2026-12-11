@@ -1,14 +1,17 @@
 // 画面に依存しない決まりごと（タグ・見積もり・表示の整形など）。
 import type { Filament, LibFile, Model, Status } from './api'
+import i18n, { locale } from './i18n'
+
+const t = i18n.t.bind(i18n)
 
 // ---------- ステータス ----------
 
-export const STATUSES: { value: Status; label: string; color: 'default' | 'info' | 'success' }[] = [
-  { value: 'todo', label: '未印刷', color: 'default' },
-  { value: 'sliced', label: 'スライス済み', color: 'info' },
-  { value: 'printed', label: '印刷済み', color: 'success' },
+export const STATUSES: { value: Status; color: 'default' | 'info' | 'success' }[] = [
+  { value: 'todo', color: 'default' },
+  { value: 'sliced', color: 'info' },
+  { value: 'printed', color: 'success' },
 ]
-export const statusLabel = (s: Status) => STATUSES.find((x) => x.value === s)!.label
+export const statusLabel = (s: Status) => t(`status.${s}`)
 
 /** 明示されていなければ、G-Code があれば「スライス済み」とみなす。 */
 export const effectiveStatus = (m: Model, files: LibFile[]): Status => m.status ?? (files.some((f) => f.kind === 'gcode') ? 'sliced' : 'todo')
@@ -52,24 +55,29 @@ export const fmt = {
   },
   duration(sec: number) {
     const h = Math.floor(sec / 3600), m = Math.floor((sec % 3600) / 60)
-    if (h > 0) return m > 0 ? `${h}時間${m}分` : `${h}時間`
-    return m > 0 ? `${m}分` : '1分未満'
+    if (h > 0) return m > 0 ? t('format.hoursMinutes', { h, m }) : t('format.hoursOnly', { h })
+    return m > 0 ? t('format.minutesOnly', { m }) : t('format.underMinute')
   },
-  hours: (sec: number) => `${(sec / 3600).toLocaleString('ja-JP', { maximumFractionDigits: 1 })} 時間`,
+  hours: (sec: number) => t('format.hours', { value: (sec / 3600).toLocaleString(locale(), { maximumFractionDigits: 1 }) }),
   roundedWeight: (g: number) => (g >= 1000 ? `${(g / 1000).toFixed(2)} kg` : `${Math.round(g)} g`),
   weight: (g: number) =>
-    Math.abs(g) >= 1000 ? `${(g / 1000).toFixed(2)} kg` : `${g.toLocaleString('ja-JP', { maximumFractionDigits: 1 })} g`,
+    Math.abs(g) >= 1000 ? `${(g / 1000).toFixed(2)} kg` : `${g.toLocaleString(locale(), { maximumFractionDigits: 1 })} g`,
   bytes(n: number) {
-    if (n < 1000) return `${n} バイト`
+    if (n < 1000) return t('format.bytes', { n })
     const units = ['KB', 'MB', 'GB', 'TB']
     let v = n / 1000, i = 0
     while (v >= 1000 && i < units.length - 1) { v /= 1000; i++ }
-    return `${v.toLocaleString('ja-JP', { maximumFractionDigits: v < 10 ? 1 : 0 })} ${units[i]}`
+    return `${v.toLocaleString(locale(), { maximumFractionDigits: v < 10 ? 1 : 0 })} ${units[i]}`
   },
   percent: (part: number, total: number) => (total > 0 ? `${Math.round((part / total) * 100)}%` : '—'),
-  date: (ms: number) => new Date(ms).toLocaleDateString('ja-JP', { year: 'numeric', month: 'short', day: 'numeric' }),
-  dateTime: (ms: number) => new Date(ms).toLocaleString('ja-JP', { year: 'numeric', month: 'short', day: 'numeric', hour: '2-digit', minute: '2-digit' }),
-  mm: (v: number) => v.toLocaleString('ja-JP', { maximumFractionDigits: 1 }),
+  date: (ms: number) => new Date(ms).toLocaleDateString(locale(), { year: 'numeric', month: 'short', day: 'numeric' }),
+  // 日付と時刻を別々に書いてつなぐ（英語の "at" を入れず、表の列に収める）
+  dateTime: (ms: number) => {
+    const d = new Date(ms)
+    const date = d.toLocaleDateString(locale(), { year: 'numeric', month: 'short', day: 'numeric' })
+    return `${date} ${d.toLocaleTimeString(locale(), { hour: '2-digit', minute: '2-digit', hourCycle: 'h23' })}`
+  },
+  mm: (v: number) => v.toLocaleString(locale(), { maximumFractionDigits: 1 }),
 }
 
 // ---------- 名前の比較 ----------
@@ -187,7 +195,7 @@ const DENSITY: [string, number][] = [['PETG', 1.27], ['PLA', 1.24], ['ABS', 1.04
 export function defaultDensity(material: string) {
   const upper = material.toUpperCase()
   const hit = DENSITY.find(([k]) => upper.includes(k))
-  return hit ? { density: hit[1], material: hit[0] } : { density: 1.24, material: 'PLA 想定' }
+  return hit ? { density: hit[1], material: hit[0] } : { density: 1.24, material: t('domain.assumedPla') }
 }
 
 // ---------- フィラメント ----------
@@ -199,7 +207,7 @@ export const stockLevel = (f: Filament): StockLevel => {
   const ratio = f.spoolGrams > 0 ? f.remainingGrams / f.spoolGrams : 1
   return ratio < 0.15 || f.remainingGrams < 100 ? 'low' : 'ok'
 }
-export const filamentLabel = (f: Filament) => [f.brand, f.material, f.colorName].filter(Boolean).join(' ') || 'フィラメント'
+export const filamentLabel = (f: Filament) => [f.brand, f.material, f.colorName].filter(Boolean).join(' ') || t('domain.filament')
 
 export const SWATCHES = ['#FF8C40', '#F2F2F0', '#2E2E30', '#8E8E93', '#D63A3A', '#2F6FD6', '#3FA34D', '#F2C230']
 export const DEFAULT_COLOR = '#FF8C40'
@@ -207,44 +215,39 @@ export const DEFAULT_COLOR = '#FF8C40'
 // ---------- プリンターのひな形 ----------
 
 export interface PrinterTemplate { brand: string; model: string; nozzle: string; volumetricSpeed: number; buildVolume: string }
-const t = (brand: string, model: string, volumetricSpeed: number, buildVolume: string): PrinterTemplate => ({ brand, model, nozzle: '0.4mm', volumetricSpeed, buildVolume })
+const tp = (brand: string, model: string, volumetricSpeed: number, buildVolume: string): PrinterTemplate => ({ brand, model, nozzle: '0.4mm', volumetricSpeed, buildVolume })
 /** 体積速度は外周や加減速を含めた見積もり用の実効値。実測で合わせて調整する前提。 */
 export const PRINTER_TEMPLATES: PrinterTemplate[] = [
-  t('Bambu Lab', 'H2D', 22, '350×320×325'),
-  t('Bambu Lab', 'X1 Carbon', 20, '256×256×256'),
-  t('Bambu Lab', 'P1S', 18, '256×256×256'),
-  t('Bambu Lab', 'A1', 15, '256×256×256'),
-  t('Bambu Lab', 'A1 mini', 12, '180×180×180'),
-  t('Prusa', 'CORE One', 18, '250×220×270'),
-  t('Prusa', 'MK4S', 15, '250×210×220'),
-  t('Prusa', 'MINI+', 8, '180×180×180'),
-  t('FLASHFORGE', 'Adventurer 5M', 16, '220×220×220'),
-  t('FLASHFORGE', 'Adventurer 5M Pro', 16, '220×220×220'),
-  t('Creality', 'K1 Max', 18, '300×300×300'),
-  t('Creality', 'K1C', 18, '220×220×250'),
-  t('Creality', 'Ender-3 V3 SE', 10, '220×220×250'),
-  t('Creality', 'Ender-3 V2', 6, '220×220×250'),
-  t('Anycubic', 'Kobra 3', 14, '250×250×260'),
-  t('Elegoo', 'Neptune 4 Pro', 14, '225×225×265'),
-  t('Voron', '2.4 (350)', 20, '350×350×340'),
+  tp('Bambu Lab', 'H2D', 22, '350×320×325'),
+  tp('Bambu Lab', 'X1 Carbon', 20, '256×256×256'),
+  tp('Bambu Lab', 'P1S', 18, '256×256×256'),
+  tp('Bambu Lab', 'A1', 15, '256×256×256'),
+  tp('Bambu Lab', 'A1 mini', 12, '180×180×180'),
+  tp('Prusa', 'CORE One', 18, '250×220×270'),
+  tp('Prusa', 'MK4S', 15, '250×210×220'),
+  tp('Prusa', 'MINI+', 8, '180×180×180'),
+  tp('FLASHFORGE', 'Adventurer 5M', 16, '220×220×220'),
+  tp('FLASHFORGE', 'Adventurer 5M Pro', 16, '220×220×220'),
+  tp('Creality', 'K1 Max', 18, '300×300×300'),
+  tp('Creality', 'K1C', 18, '220×220×250'),
+  tp('Creality', 'Ender-3 V3 SE', 10, '220×220×250'),
+  tp('Creality', 'Ender-3 V2', 6, '220×220×250'),
+  tp('Anycubic', 'Kobra 3', 14, '250×250×260'),
+  tp('Elegoo', 'Neptune 4 Pro', 14, '225×225×265'),
+  tp('Voron', '2.4 (350)', 20, '350×350×340'),
 ]
 export const templateFields = (tp: PrinterTemplate) => ({
   name: `${tp.brand} ${tp.model}`,
   nozzle: tp.nozzle,
   volumetricSpeed: tp.volumetricSpeed,
-  notes: `造形 ${tp.buildVolume} mm`,
+  notes: t('domain.buildVolume', { size: tp.buildVolume }),
 })
 
 // ---------- 並び順 ----------
 
 export type SortKey = 'newest' | 'oldest' | 'name' | 'status' | 'rating'
-export const SORTS: { value: SortKey; label: string }[] = [
-  { value: 'newest', label: '追加が新しい順' },
-  { value: 'oldest', label: '追加が古い順' },
-  { value: 'name', label: '名前順' },
-  { value: 'status', label: 'ステータス順' },
-  { value: 'rating', label: '評価が高い順' },
-]
+export const SORTS: SortKey[] = ['newest', 'oldest', 'name', 'status', 'rating']
+export const sortLabel = (s: SortKey) => t(`sort.${s}`)
 
 // ---------- Web ----------
 

@@ -1,4 +1,6 @@
 // Fabables（Tauri 版）のバックエンド。画面は snapshot を 1 回読んで描き、変更系のコマンドの後に読み直す。
+#[macro_use]
+mod err;
 mod ai;
 mod db;
 mod library;
@@ -254,14 +256,14 @@ fn editable(table: &str) -> R<&'static [&'static str]> {
         "filaments" => &["brand", "material", "color_name", "color_hex", "spool_grams", "remaining_grams", "density", "notes"],
         "collections" => &["name", "parent_id"],
         "files" => &["note"],
-        _ => return Err(format!("{table} は編集できません")),
+        _ => return Err(format!("{table} is not editable")),
     })
 }
 
 #[tauri::command]
 fn insert_row(state: S, table: String, fields: Map<String, Value>) -> R<i64> {
     if !matches!(table.as_str(), "printers" | "filaments") {
-        return Err(format!("{table} には追加できません"));
+        return Err(format!("cannot insert into {table}"));
     }
     tx(&mut state.db(), |c| {
         // printers.name だけは既定値が無いので仮の名前を入れてから上書きする
@@ -281,7 +283,7 @@ fn update_row(state: S, table: String, id: i64, fields: Map<String, Value>) -> R
 #[tauri::command]
 fn delete_rows(state: S, table: String, ids: Vec<i64>) -> R<()> {
     if !matches!(table.as_str(), "printers" | "filaments" | "collections") {
-        return Err(format!("{table} は消せません"));
+        return Err(format!("cannot delete from {table}"));
     }
     state.db().execute(&format!("DELETE FROM {table} WHERE id IN ({})", ids_sql(&ids)), []).s()?;
     Ok(())
@@ -303,7 +305,7 @@ fn filament_action(state: S, id: i64, action: String) -> R<Option<i64>> {
             .s()?;
             return Ok(Some(c.last_insert_rowid()));
         }
-        _ => return Err(format!("{action} は不明な操作です")),
+        _ => return Err(format!("unknown action: {action}")),
     };
     Ok(None)
 }
@@ -568,13 +570,13 @@ fn model_thumb(state: S, path: String, color: String) -> ThumbSlot {
 
 #[tauri::command]
 fn save_model_thumb(state: S, request: tauri::ipc::Request<'_>) -> R<()> {
-    let target = request.headers().get("x-path").and_then(|v| v.to_str().ok()).ok_or("x-path がありません")?;
+    let target = request.headers().get("x-path").and_then(|v| v.to_str().ok()).ok_or("missing x-path header")?;
     let target = percent_decode(target);
     // キャッシュの外へは書かせない
     if !Path::new(&target).starts_with(&state.cache) {
-        return Err("保存先が不正です".into());
+        return Err("invalid destination".into());
     }
-    let tauri::ipc::InvokeBody::Raw(bytes) = request.body() else { return Err("画像がありません".into()) };
+    let tauri::ipc::InvokeBody::Raw(bytes) = request.body() else { return Err("missing image body".into()) };
     tools::save_bytes(Path::new(&target), bytes)
 }
 
@@ -611,7 +613,7 @@ fn open_path(path: String) -> R<()> {
 #[tauri::command]
 fn open_url(url: String) -> R<()> {
     if !(url.starts_with("https://") || url.starts_with("http://")) {
-        return Err("http(s) の URL だけ開けます".into());
+        return Err(err!("url.httpOnly"));
     }
     tauri_plugin_opener::open_url(url, None::<&str>).s()
 }
@@ -652,6 +654,12 @@ fn app_info(state: S) -> AppInfo {
     }
 }
 
+/// OS の言語（"ja-JP" など）。WebView の navigator.language はアプリのローカライズ設定に引きずられるので、OS から直接読む。
+#[tauri::command]
+fn system_locale() -> Option<String> {
+    sys_locale::get_locale()
+}
+
 // ---------- 起動 ----------
 
 fn setup(app: &tauri::App) -> R<()> {
@@ -666,7 +674,7 @@ fn setup(app: &tauri::App) -> R<()> {
         None => (
             app.path().app_data_dir().s()?,
             app.path().app_cache_dir().s()?,
-            dirs::home_dir().ok_or("ホームフォルダが見つかりません")?.join("Fabables"),
+            dirs::home_dir().ok_or("home directory not found")?.join("Fabables"),
         ),
     };
     std::fs::create_dir_all(&root).s()?;
@@ -722,6 +730,7 @@ pub fn run() {
             flash_studio_status,
             flash_studio_open,
             app_info,
+            system_locale,
             ai::ai_status,
             ai::ai_set_key,
             ai::ai_suggest_tags,
