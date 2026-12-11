@@ -5,6 +5,7 @@ import AddOutlined from '@mui/icons-material/AddOutlined'
 import DeleteOutline from '@mui/icons-material/DeleteOutline'
 import FileDownloadOutlined from '@mui/icons-material/FileDownloadOutlined'
 import FolderOutlined from '@mui/icons-material/FolderOutlined'
+import { useTranslation } from 'react-i18next'
 import { api, type Model } from '../api'
 import { useActions } from '../actions'
 import { EmptyState, ModelThumb, useDialogs } from '../components/ui'
@@ -14,6 +15,7 @@ import { ModelGrid, useSelection } from './shared'
 import { sortModels } from './Library'
 
 export function CollectionView({ id }: { id: number }) {
+  const { t } = useTranslation()
   const { lib, run, setView } = useStore()
   const actions = useActions()
   const dialogs = useDialogs()
@@ -28,11 +30,11 @@ export function CollectionView({ id }: { id: number }) {
   const path = lib.collectionPath(id)
 
   const newSub = async () => {
-    const name = await dialogs.prompt({ title: 'サブコレクションを作成', label: '名前', initial: '新しいコレクション', ok: '作成' })
+    const name = await dialogs.prompt({ title: t('nav.newSubcollection'), label: t('common.name'), initial: t('nav.newCollection'), ok: t('common.create') })
     if (name) await run(() => api.createCollection(name, id))
   }
   const remove = async () => {
-    const ok = await dialogs.confirm({ title: `コレクション「${c.name}」を削除しますか？`, message: `${subs.length ? 'サブコレクションも一緒に消えます。' : ''}モデル自体は消えません。`, ok: '削除', destructive: true })
+    const ok = await dialogs.confirm({ title: t('nav.deleteCollectionTitle', { name: c.name }), message: subs.length ? t('nav.deleteCollectionWithSubs') : t('nav.deleteCollectionMessage'), ok: t('common.delete'), destructive: true })
     if (ok) { await run(() => api.deleteRows('collections', [id])); setView(c.parentId != null ? { kind: 'collection', id: c.parentId } : { kind: 'library' }) }
   }
   // 子コレクション由来のモデルは、ここからは外せない（入っている方で外す）
@@ -40,7 +42,7 @@ export function CollectionView({ id }: { id: number }) {
     const direct = targets.filter((m) => source.get(m.id)?.id === id)
     return direct.length ? (
       <MenuItem onClick={() => void run(() => api.collectionModels(id, direct.map((m) => m.id), false))}>
-        このコレクションから外す{direct.length < targets.length ? `（直下の ${direct.length} 件）` : ''}
+        {direct.length < targets.length ? t('collection.removeDirect', { count: direct.length }) : t('collection.remove')}
       </MenuItem>
     ) : null
   }
@@ -57,11 +59,11 @@ export function CollectionView({ id }: { id: number }) {
           <TitleField value={c.name} onSave={(v) => run(() => api.updateRow('collections', id, { name: v }))} sx={{ '& input': { fontSize: 20, py: 0.25 } }} />
         </Box>
         {subs.length > 0 && (
-          <FormControlLabel control={<Switch size="small" checked={include} onChange={(e) => { setInclude(e.target.checked); localStorage.setItem('collection.include', e.target.checked ? '1' : '0') }} />} label="サブコレクションも表示" />
+          <FormControlLabel control={<Switch size="small" checked={include} onChange={(e) => { setInclude(e.target.checked); localStorage.setItem('collection.include', e.target.checked ? '1' : '0') }} />} label={t('collection.includeSubs')} />
         )}
-        <Button startIcon={<AddOutlined />} onClick={newSub}>サブコレクション</Button>
-        <Tooltip title="ZIP で書き出し（フォルダ構成のまま）"><span><IconButton disabled={!entries.length} onClick={() => actions.exportCollection(id)}><FileDownloadOutlined /></IconButton></span></Tooltip>
-        <Tooltip title="コレクションを削除"><IconButton onClick={remove}><DeleteOutline /></IconButton></Tooltip>
+        <Button startIcon={<AddOutlined />} onClick={newSub}>{t('collection.subcollection')}</Button>
+        <Tooltip title={t('collection.exportZip')}><span><IconButton disabled={!entries.length} onClick={() => actions.exportCollection(id)}><FileDownloadOutlined /></IconButton></span></Tooltip>
+        <Tooltip title={t('collection.delete')}><IconButton onClick={remove}><DeleteOutline /></IconButton></Tooltip>
       </Stack>
       <Box sx={{ flex: 1, overflowY: 'auto' }}>
         {subs.length > 0 && (
@@ -85,8 +87,8 @@ export function CollectionView({ id }: { id: number }) {
           </Stack>
         )}
         {models.length === 0 ? (
-          <EmptyState title="まだモデルがありません">
-            <Typography variant="body2">ライブラリでモデルを右クリック →「コレクション…」から追加できます。</Typography>
+          <EmptyState title={t('collection.emptyTitle')}>
+            <Typography variant="body2">{t('collection.emptyHint')}</Typography>
           </EmptyState>
         ) : (
           <ModelGrid models={models} mode="grid" sel={sel} extraMenu={removeFromThis}

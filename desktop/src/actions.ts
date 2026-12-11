@@ -4,6 +4,9 @@ import { api, type ImportTarget, type LibFile, type Model, type Status, type Tag
 import { findTag, normalizeTag } from './domain'
 import { useDialogs } from './components/ui'
 import { useStore } from './store'
+import i18n from './i18n'
+
+const t = i18n.t.bind(i18n)
 
 export function useActions() {
   const { lib, run, notify, openModel, setView } = useStore()
@@ -27,32 +30,32 @@ export function useActions() {
 
   /** 名前を変える。別の既存タグと同名（表記ゆれ含む）になるならそちらへ統合する。 */
   const renameTag = async (tag: Tag) => {
-    const name = await dialogs.prompt({ title: 'タグの名前を変更', label: '名前', initial: tag.name, ok: '変更' })
+    const name = await dialogs.prompt({ title: t('actions.renameTag'), label: t('common.name'), initial: tag.name, ok: t('common.change') })
     const n = name ? normalizeTag(name) : null
     if (!n || n === tag.name) return
     const other = findTag(n, lib.snap.tags.filter((t) => t.id !== tag.id), (t) => lib.tagUsage(t.id))
     if (other && other.name.toLowerCase() === n.toLowerCase()) {
-      await run(() => api.mergeTags([tag.id], other.id), `「${other.name}」に統合しました`)
+      await run(() => api.mergeTags([tag.id], other.id), t('actions.mergedInto', { name: other.name }))
     } else {
       await run(() => api.renameTag(tag.id, n))
     }
   }
 
   const mergeTags = (sources: Tag[], target: Tag) =>
-    run(() => api.mergeTags(sources.map((s) => s.id), target.id), `${sources.length} 個のタグを「${target.name}」に統合しました`)
+    run(() => api.mergeTags(sources.map((s) => s.id), target.id), t('actions.mergedTags', { count: sources.length, name: target.name }))
 
   const deleteTags = async (tags: Tag[]) => {
     const ok = await dialogs.confirm({
-      title: tags.length === 1 ? `タグ「${tags[0].name}」を削除しますか？` : `${tags.length} 個のタグを削除しますか？`,
-      message: 'モデルからも外れます。モデル自体は消えません。',
-      ok: '削除',
+      title: tags.length === 1 ? t('actions.deleteTagTitle', { name: tags[0].name }) : t('actions.deleteTagsTitle', { count: tags.length }),
+      message: t('actions.deleteTagsMessage'),
+      ok: t('common.delete'),
       destructive: true,
     })
     if (ok) await run(() => api.deleteTags(tags.map((t) => t.id)))
     return ok
   }
 
-  const createModel = async (name = '新しいモデル') => {
+  const createModel = async (name = t('domain.newModel')) => {
     const id = await run(() => api.createModel(name))
     if (id != null) openModel(id)
     return id
@@ -63,8 +66,8 @@ export function useActions() {
     const r = await run(() => api.importPaths(paths, target))
     if (!r) return
     if (target.kind === 'auto' && r.modelId != null) openModel(r.modelId)
-    else if (target.kind === 'auto' && r.modelId == null) { setView({ kind: 'gcode' }); notify(`${r.added} 件の G-Code を追加しました`, 'success') }
-    else notify(`${r.added} 件のファイルを追加しました`, 'success')
+    else if (target.kind === 'auto' && r.modelId == null) { setView({ kind: 'gcode' }); notify(t('actions.addedGcode', { count: r.added }), 'success') }
+    else notify(t('actions.addedFiles', { count: r.added }), 'success')
   }
 
   const pickFiles = async (title: string, defaultPath?: string | null) => {
@@ -74,9 +77,9 @@ export function useActions() {
 
   const deleteModels = async (models: Model[]) => {
     const ok = await dialogs.confirm({
-      title: models.length === 1 ? `「${models[0].name}」を削除しますか？` : `${models.length} 件のモデルを削除しますか？`,
-      message: 'フォルダごとゴミ箱に移します。印刷記録も消えます。',
-      ok: 'ゴミ箱に入れる',
+      title: models.length === 1 ? t('actions.deleteModelTitle', { name: models[0].name }) : t('actions.deleteModelsTitle', { count: models.length }),
+      message: t('actions.deleteModelsMessage'),
+      ok: t('common.moveToTrash'),
       destructive: true,
     })
     if (!ok) return false
@@ -87,8 +90,8 @@ export function useActions() {
 
   const deleteFiles = async (files: LibFile[]) => {
     const ok = await dialogs.confirm({
-      title: files.length === 1 ? `「${files[0].fileName}」をゴミ箱に入れますか？` : `${files.length} 件のファイルをゴミ箱に入れますか？`,
-      ok: 'ゴミ箱に入れる',
+      title: files.length === 1 ? t('actions.deleteFileTitle', { name: files[0].fileName }) : t('actions.deleteFilesTitle', { count: files.length }),
+      ok: t('common.moveToTrash'),
       destructive: true,
     })
     if (ok) await run(() => api.deleteFiles(files.map((f) => f.id)))
@@ -110,18 +113,18 @@ export function useActions() {
   /** Flash Studio で書き出した G-Code などを、書き出し先を初期表示したダイアログで選んで取り込む。 */
   const importFromFlashStudio = async (modelId: number) => {
     const st = await api.flashStudioStatus().catch(() => null)
-    const paths = await pickFiles('Flash Studio で書き出した G-Code / プロジェクトを選択', st?.exportDir)
+    const paths = await pickFiles(t('actions.pickFlashStudioExport'), st?.exportDir)
     await importPaths(paths, { kind: 'model', modelId })
   }
 
   const exportCollection = async (id: number) => {
     const c = lib.collection(id)
     if (!c) return
-    const dest = await save({ title: 'ZIP で書き出し', defaultPath: `${c.name}.zip`, filters: [{ name: 'ZIP', extensions: ['zip'] }] })
+    const dest = await save({ title: t('actions.exportZip'), defaultPath: `${c.name}.zip`, filters: [{ name: 'ZIP', extensions: ['zip'] }] })
     if (!dest) return
-    notify('ZIP を書き出しています…')
+    notify(t('actions.exportingZip'))
     const r = await run(() => api.exportCollection(id, dest))
-    if (r) notify(`${r.fileCount} ファイルを書き出しました${r.missing ? `（見つからないファイル ${r.missing} 件は除きました）` : ''}`, 'success')
+    if (r) notify(r.missing ? t('actions.exportedWithMissing', { count: r.fileCount, missing: r.missing }) : t('actions.exported', { count: r.fileCount }), 'success')
   }
 
   return {

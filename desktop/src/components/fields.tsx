@@ -1,6 +1,7 @@
 // 入力したそばから保存する欄。打鍵ごとに DB を書かないよう、止まってから・フォーカスが外れたときに保存する。
 import { useEffect, useRef, useState } from 'react'
 import { InputBase, TextField, type TextFieldProps, type SxProps } from '@mui/material'
+import { useTranslation } from 'react-i18next'
 
 function useAutosave(value: string, save: (v: string) => void, delay = 600) {
   const [text, setText] = useState(value)
@@ -36,6 +37,7 @@ export function AutoField({ value, onSave, ...rest }: { value: string; onSave: (
 
 /** 見出しとして見せる名前欄。ホバーで枠を出して編集できることを示す。 */
 export function TitleField({ value, onSave, sx }: { value: string; onSave: (v: string) => void; sx?: SxProps }) {
+  const { t } = useTranslation()
   const a = useAutosave(value, (v) => v.trim() && onSave(v.trim()))
   return (
     <InputBase
@@ -44,7 +46,7 @@ export function TitleField({ value, onSave, sx }: { value: string; onSave: (v: s
       onFocus={a.onFocus}
       onBlur={(e) => { if (!a.text.trim()) a.onChange(value); a.onBlur(); e.currentTarget.scrollLeft = 0 }}
       onKeyDown={(e) => { if (e.key === 'Enter') (e.target as HTMLInputElement).blur() }}
-      placeholder="名前を入力"
+      placeholder={t('ui.enterName')}
       fullWidth
       sx={{
         fontSize: 22, fontWeight: 700, px: 1, mx: -1, borderRadius: 1.5, border: 1, borderColor: 'transparent',

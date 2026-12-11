@@ -9,10 +9,11 @@ import Check from '@mui/icons-material/Check'
 import ViewInArOutlined from '@mui/icons-material/ViewInArOutlined'
 import PrintOutlined from '@mui/icons-material/PrintOutlined'
 import ScaleOutlined from '@mui/icons-material/ScaleOutlined'
+import { useTranslation } from 'react-i18next'
 import { api, type MeshStats, type Model } from '../api'
 import { useActions } from '../actions'
 import {
-  canMeasure, compareText, DEFAULT_SPEED, estimateFactor, estimateSeconds, filamentGrams, fmt, normalizeTag, printSeconds, STATUSES,
+  canMeasure, compareText, DEFAULT_SPEED, estimateFactor, estimateSeconds, filamentGrams, fmt, normalizeTag, printSeconds, STATUSES, statusLabel,
 } from '../domain'
 import { ModelThumb, StatusChip, Stars } from '../components/ui'
 import { useLib, useStore, type Library } from '../store'
@@ -83,13 +84,14 @@ export function usePrintTimes(models: Model[]) {
   }
 }
 
-export function PrintTime({ t }: { t: { seconds: number; predicted: boolean } | null }) {
-  if (!t) return null
+export function PrintTime({ t: time }: { t: { seconds: number; predicted: boolean } | null }) {
+  const { t } = useTranslation()
+  if (!time) return null
   return (
-    <Tooltip title={t.predicted ? '3D モデルの体積から出した予測（G-Code なし）' : 'G-Code の見積もり合計'}>
+    <Tooltip title={time.predicted ? t('cards.predictedTooltip') : t('cards.gcodeTotalTooltip')}>
       <Stack direction="row" alignItems="center" spacing={0.25} component="span" sx={{ whiteSpace: 'nowrap' }}>
         <AccessTimeOutlined sx={{ fontSize: 13 }} />
-        <span>{fmt.shortDuration(t.seconds)}{t.predicted ? '（予測）' : ''}</span>
+        <span>{time.predicted ? t('cards.predicted', { time: fmt.shortDuration(time.seconds) }) : fmt.shortDuration(time.seconds)}</span>
       </Stack>
     </Tooltip>
   )
@@ -150,6 +152,7 @@ function GridCard({ model, selected, time, badge }: { model: Model; selected: bo
 }
 
 function DetailCard({ model, selected, time }: { model: Model; selected: boolean; time: ReturnType<ReturnType<typeof usePrintTimes>> }) {
+  const { t } = useTranslation()
   const lib = useLib()
   const files = lib.files(model.id)
   const g = gcodeTotals(lib, model.id)
@@ -160,17 +163,17 @@ function DetailCard({ model, selected, time }: { model: Model; selected: boolean
     <CardChrome selected={selected}>
       <ModelThumb model={model} sx={{ aspectRatio: '4 / 3', width: '100%' }} />
       <Typography variant="subtitle2" noWrap sx={{ mt: 1, fontWeight: 600 }}>{model.name}</Typography>
-      <Typography variant="body2" noWrap color={model.designer ? 'text.secondary' : 'text.disabled'}>{model.designer || '作者不明'}</Typography>
+      <Typography variant="body2" noWrap color={model.designer ? 'text.secondary' : 'text.disabled'}>{model.designer || t('cards.unknownDesigner')}</Typography>
       <Stack direction="row" alignItems="center" sx={{ mt: 1 }}>
         <StatusChip status={lib.status(model)} />
         <Box sx={{ flex: 1 }} />
         <Stars value={model.rating} />
       </Stack>
       <Stack direction="row" alignItems="center" spacing={1.25} sx={{ mt: 1, color: 'text.secondary', fontSize: 12, whiteSpace: 'nowrap', overflow: 'hidden' }}>
-        <Tooltip title={`3D モデル ${models} 件`}><Stack direction="row" alignItems="center" spacing={0.25}><ViewInArOutlined sx={{ fontSize: 13 }} /><span>{models}</span></Stack></Tooltip>
-        <Tooltip title={`G-Code ${g.count} 件`}><Stack direction="row" alignItems="center" spacing={0.25} sx={{ color: g.count ? 'success.main' : undefined }}><PrintOutlined sx={{ fontSize: 13 }} /><span>{g.count}</span></Stack></Tooltip>
+        <Tooltip title={t('cards.modelFiles', { count: models })}><Stack direction="row" alignItems="center" spacing={0.25}><ViewInArOutlined sx={{ fontSize: 13 }} /><span>{models}</span></Stack></Tooltip>
+        <Tooltip title={t('cards.gcodeFiles', { count: g.count })}><Stack direction="row" alignItems="center" spacing={0.25} sx={{ color: g.count ? 'success.main' : undefined }}><PrintOutlined sx={{ fontSize: 13 }} /><span>{g.count}</span></Stack></Tooltip>
         <PrintTime t={time} />
-        {g.grams > 0 && <Tooltip title="G-Code のフィラメント量（合計）"><Stack direction="row" alignItems="center" spacing={0.25}><ScaleOutlined sx={{ fontSize: 13 }} /><span>{fmt.roundedWeight(g.grams)}</span></Stack></Tooltip>}
+        {g.grams > 0 && <Tooltip title={t('cards.gcodeFilament')}><Stack direction="row" alignItems="center" spacing={0.25}><ScaleOutlined sx={{ fontSize: 13 }} /><span>{fmt.roundedWeight(g.grams)}</span></Stack></Tooltip>}
         <Box sx={{ flex: 1 }} />
         <Box component="span" sx={{ color: 'text.disabled' }}>{fmt.bytes(size)}</Box>
       </Stack>
@@ -237,40 +240,41 @@ export function ModelGrid({ models, mode, sel, renderBadge, extraMenu }: {
 // ---------- 一括操作 ----------
 
 export function BulkMenu({ anchor, onClose, extra }: { anchor: { x: number; y: number; targets: Model[] } | null; onClose: () => void; extra?: (targets: Model[]) => ReactNode }) {
+  const { t } = useTranslation()
   const { lib, run, openModel } = useStore()
   const actions = useActions()
   const [dialog, setDialog] = useState<null | 'tags' | 'collections'>(null)
   const [targets, setTargets] = useState<Model[]>([])
-  const t = anchor?.targets ?? []
-  const ids = t.map((m) => m.id)
+  const picked = anchor?.targets ?? []
+  const ids = picked.map((m) => m.id)
   const close = () => onClose()
-  const allStatus = (s: string) => t.length > 0 && t.every((m) => lib.status(m) === s)
-  const rating = t.length && t.every((m) => m.rating === t[0].rating) ? t[0].rating : null
+  const allStatus = (s: string) => picked.length > 0 && picked.every((m) => lib.status(m) === s)
+  const rating = picked.length && picked.every((m) => m.rating === picked[0].rating) ? picked[0].rating : null
 
   return (
     <>
       <Menu open={!!anchor} onClose={close} anchorReference="anchorPosition" anchorPosition={anchor ? { top: anchor.y, left: anchor.x } : undefined}
         slotProps={{ paper: { sx: { minWidth: 240 } } }}>
-        {t.length > 1 && <ListSubheader sx={{ lineHeight: '28px' }}>{t.length} 件を選択中</ListSubheader>}
-        <MenuItem onClick={() => { close(); openModel(t[0].id) }}>開く</MenuItem>
-        <MenuItem onClick={() => { close(); t.forEach((m) => actions.reveal(modelFolder(lib.snap.root, m))) }}>フォルダを表示</MenuItem>
+        {picked.length > 1 && <ListSubheader sx={{ lineHeight: '28px' }}>{t('cards.selected', { count: picked.length })}</ListSubheader>}
+        <MenuItem onClick={() => { close(); openModel(picked[0].id) }}>{t('file.open')}</MenuItem>
+        <MenuItem onClick={() => { close(); picked.forEach((m) => actions.reveal(modelFolder(lib.snap.root, m))) }}>{t('file.reveal')}</MenuItem>
         <Divider />
-        <MenuItem onClick={() => { setTargets(t); close(); setDialog('tags') }}>タグ…</MenuItem>
-        <MenuItem onClick={() => { setTargets(t); close(); setDialog('collections') }}>コレクション…</MenuItem>
+        <MenuItem onClick={() => { setTargets(picked); close(); setDialog('tags') }}>{t('cards.tagsEllipsis')}</MenuItem>
+        <MenuItem onClick={() => { setTargets(picked); close(); setDialog('collections') }}>{t('cards.collectionsEllipsis')}</MenuItem>
         <Divider />
-        <ListSubheader sx={{ lineHeight: '28px' }}>ステータス</ListSubheader>
+        <ListSubheader sx={{ lineHeight: '28px' }}>{t('library.col.status')}</ListSubheader>
         {STATUSES.map((s) => (
-          <MenuItem key={s.value} dense onClick={() => { close(); void actions.setStatus(t, s.value) }}>
-            <ListItemIcon>{allStatus(s.value) && <Check fontSize="small" />}</ListItemIcon>{s.label}
+          <MenuItem key={s.value} dense onClick={() => { close(); void actions.setStatus(picked, s.value) }}>
+            <ListItemIcon>{allStatus(s.value) && <Check fontSize="small" />}</ListItemIcon>{statusLabel(s.value)}
           </MenuItem>
         ))}
-        <ListSubheader sx={{ lineHeight: '28px' }}>評価</ListSubheader>
+        <ListSubheader sx={{ lineHeight: '28px' }}>{t('library.col.rating')}</ListSubheader>
         <Box sx={{ px: 2, pb: 1 }}>
           <Stars value={rating} onChange={(v) => { close(); void run(() => api.updateModels(ids, { rating: v })) }} />
         </Box>
-        {extra && <Box onClick={close}>{extra(t)}</Box>}
+        {extra && <Box onClick={close}>{extra(picked)}</Box>}
         <Divider />
-        <MenuItem sx={{ color: 'error.main' }} onClick={() => { close(); void actions.deleteModels(t) }}>削除…</MenuItem>
+        <MenuItem sx={{ color: 'error.main' }} onClick={() => { close(); void actions.deleteModels(picked) }}>{t('common.deleteEllipsis')}</MenuItem>
       </Menu>
       <TagChecklistDialog open={dialog === 'tags'} models={targets} onClose={() => setDialog(null)} />
       <CollectionChecklistDialog open={dialog === 'collections'} models={targets} onClose={() => setDialog(null)} />
@@ -282,6 +286,7 @@ type Tri = 'all' | 'some' | 'none'
 
 /** 選んだモデルにまとめてタグを付け外しする（全部に付いている = ✓、一部 = −）。 */
 function TagChecklistDialog({ open, models, onClose }: { open: boolean; models: Model[]; onClose: () => void }) {
+  const { t } = useTranslation()
   const { lib, run } = useStore()
   const actions = useActions()
   const [query, setQuery] = useState('')
@@ -295,14 +300,14 @@ function TagChecklistDialog({ open, models, onClose }: { open: boolean; models: 
   const canCreate = q && normalizeTag(query) && !lib.snap.tags.some((t) => t.name.toLowerCase() === q)
   return (
     <Dialog open={open} onClose={onClose} maxWidth="xs" fullWidth TransitionProps={{ onExited: () => setQuery('') }}>
-      <DialogTitle>タグ{models.length > 1 ? `（${models.length} 件）` : ''}</DialogTitle>
+      <DialogTitle>{models.length > 1 ? t('cards.tagsFor', { count: models.length }) : t('nav.tags')}</DialogTitle>
       <DialogContent sx={{ pb: 0 }}>
-        <TextField autoFocus fullWidth size="small" placeholder="絞り込み・新しいタグ名" value={query} onChange={(e) => setQuery(e.target.value)}
+        <TextField autoFocus fullWidth size="small" placeholder={t('cards.tagFilterPlaceholder')} value={query} onChange={(e) => setQuery(e.target.value)}
           onKeyDown={(e) => { if (e.key === 'Enter' && canCreate) { void actions.addTag(ids, query); setQuery('') } }} />
         <List dense sx={{ maxHeight: 360, overflowY: 'auto', mt: 1 }}>
           {canCreate && (
             <ListItemButton onClick={() => { void actions.addTag(ids, query); setQuery('') }}>
-              <ListItemText primary={`「${normalizeTag(query)}」を作成して付ける`} />
+              <ListItemText primary={t('cards.createAndAttach', { name: normalizeTag(query) })} />
             </ListItemButton>
           )}
           {tags.map((t) => {
@@ -317,7 +322,7 @@ function TagChecklistDialog({ open, models, onClose }: { open: boolean; models: 
           })}
         </List>
       </DialogContent>
-      <DialogActions><Button onClick={onClose}>閉じる</Button></DialogActions>
+      <DialogActions><Button onClick={onClose}>{t('common.close')}</Button></DialogActions>
     </Dialog>
   )
 }
@@ -327,6 +332,7 @@ export function collectionPathName(lib: Library, id: number) {
 }
 
 function CollectionChecklistDialog({ open, models, onClose }: { open: boolean; models: Model[]; onClose: () => void }) {
+  const { t } = useTranslation()
   const { lib, run } = useStore()
   const [name, setName] = useState('')
   const ids = models.map((m) => m.id)
@@ -344,14 +350,14 @@ function CollectionChecklistDialog({ open, models, onClose }: { open: boolean; m
   }
   return (
     <Dialog open={open} onClose={onClose} maxWidth="xs" fullWidth>
-      <DialogTitle>コレクション{models.length > 1 ? `（${models.length} 件）` : ''}</DialogTitle>
+      <DialogTitle>{models.length > 1 ? t('cards.collectionsFor', { count: models.length }) : t('nav.collections')}</DialogTitle>
       <DialogContent sx={{ pb: 0 }}>
         <Stack direction="row" spacing={1}>
-          <TextField fullWidth size="small" placeholder="新しいコレクション名" value={name} onChange={(e) => setName(e.target.value)} onKeyDown={(e) => e.key === 'Enter' && create()} />
-          <Button variant="outlined" onClick={create} disabled={!name.trim()}>作成</Button>
+          <TextField fullWidth size="small" placeholder={t('cards.newCollectionName')} value={name} onChange={(e) => setName(e.target.value)} onKeyDown={(e) => e.key === 'Enter' && create()} />
+          <Button variant="outlined" onClick={create} disabled={!name.trim()}>{t('common.create')}</Button>
         </Stack>
         <List dense sx={{ maxHeight: 360, overflowY: 'auto', mt: 1 }}>
-          {all.length === 0 && <Typography variant="body2" color="text.secondary" sx={{ p: 1 }}>コレクションはまだありません</Typography>}
+          {all.length === 0 && <Typography variant="body2" color="text.secondary" sx={{ p: 1 }}>{t('cards.noCollections')}</Typography>}
           {all.map(({ c, path }) => {
             const s = state(c.id)
             return (
@@ -363,7 +369,7 @@ function CollectionChecklistDialog({ open, models, onClose }: { open: boolean; m
           })}
         </List>
       </DialogContent>
-      <DialogActions><Button onClick={onClose}>閉じる</Button></DialogActions>
+      <DialogActions><Button onClick={onClose}>{t('common.close')}</Button></DialogActions>
     </Dialog>
   )
 }

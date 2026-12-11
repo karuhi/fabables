@@ -1,10 +1,13 @@
 import { StrictMode, useMemo, useState } from 'react'
 import { createRoot } from 'react-dom/client'
 import { CssBaseline, ThemeProvider, alpha, createTheme, listItemButtonClasses, listItemIconClasses, useMediaQuery } from '@mui/material'
+import { enUS as coreEn, jaJP as coreJa } from '@mui/material/locale'
+import { enUS as gridEn, jaJP as gridJa } from '@mui/x-data-grid/locales'
 import { App } from './App'
 import { StoreProvider } from './store'
 import { DialogsProvider } from './components/ui'
 import { themeColors, type ThemePreference } from './themeColors'
+import { changeLanguage, initI18n, loadLanguagePreference, resolveLanguage, saveLanguagePreference, type LanguagePreference } from './i18n'
 
 const { inkBlack, darkTeal, airForceBlue, ashGrey, beige } = themeColors
 const THEME_PREFERENCE_KEY = 'appearance.theme'
@@ -14,12 +17,21 @@ function Root() {
     const saved = localStorage.getItem(THEME_PREFERENCE_KEY)
     return saved === 'dark' || saved === 'light' ? saved : 'system'
   })
+  const [languagePreference, setLanguagePreference] = useState<LanguagePreference>(loadLanguagePreference)
+  const language = resolveLanguage(languagePreference)
   const systemDark = useMediaQuery('(prefers-color-scheme: dark)')
   const dark = themePreference === 'system' ? systemDark : themePreference === 'dark'
 
   const changeThemePreference = (value: ThemePreference) => {
     localStorage.setItem(THEME_PREFERENCE_KEY, value)
     setThemePreference(value)
+  }
+
+  // Root ごと描き直すので、フックを使わない i18n.t の文言も切り替わる
+  const changeLanguagePreference = async (value: LanguagePreference) => {
+    saveLanguagePreference(value)
+    await changeLanguage(resolveLanguage(value))
+    setLanguagePreference(value)
   }
 
   const theme = useMemo(() => {
@@ -80,22 +92,25 @@ function Root() {
           },
         },
       },
-    })
-  }, [dark])
+    }, language === 'ja' ? coreJa : coreEn, language === 'ja' ? gridJa : gridEn)
+  }, [dark, language])
   return (
     <ThemeProvider theme={theme}>
       <CssBaseline enableColorScheme />
       <DialogsProvider>
         <StoreProvider>
-          <App themePreference={themePreference} onThemePreferenceChange={changeThemePreference} />
+          <App themePreference={themePreference} onThemePreferenceChange={changeThemePreference}
+            languagePreference={languagePreference} onLanguagePreferenceChange={changeLanguagePreference} />
         </StoreProvider>
       </DialogsProvider>
     </ThemeProvider>
   )
 }
 
-createRoot(document.getElementById('root')!).render(
-  <StrictMode>
-    <Root />
-  </StrictMode>,
+void initI18n().then(() =>
+  createRoot(document.getElementById('root')!).render(
+    <StrictMode>
+      <Root />
+    </StrictMode>,
+  ),
 )

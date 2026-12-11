@@ -119,6 +119,15 @@ DB が正で、画面側に二重の状態は持ちません。表示の好み�
 
 更新系のコマンドは、変えてよい列を Rust 側で決めています。`update_models` は `MODEL_COLS`、`update_row` / `insert_row` は `editable()` に挙げた列だけを受け付け、それ以外はエラーにします（`db::patch`）。
 
+## 言語（i18n）
+
+画面の文言は react-i18next で日本語 / 英語を切り替える。
+
+- 文言は `desktop/src/i18n/en.ts`（キーの形の正）と `ja.ts`。`ja.ts` は型で `en.ts` と同じ形を強制するので、キーの漏れは `tsc` で落ちる。数で変わる英文は `_one` / `_other`（日本語は `_other` だけ）。
+- 言語は OS の言語（Rust の `system_locale` コマンド）に合わせ、設定画面で固定もできる（`localStorage` の `appearance.language`）。
+- Rust から画面に出すエラーは文言ではなくコードで返す（`src-tauri/src/err.rs` の `err!`）。`api.ts` の `invoke` が `errors.<code>` で訳してから投げる。OS・SQLite 由来のエラーと開発者向けの内部エラーは文字列のまま。
+- AI へのプロンプト（`ai.rs`）と Quick Look 拡張は日本語のまま。
+
 ## バックエンド（`desktop/src-tauri/src`）
 
 | ファイル | 役割 |

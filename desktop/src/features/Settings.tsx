@@ -1,4 +1,4 @@
-// 設定: 外観、AI の API キー、ライブラリの場所。
+// 設定: 外観・言語、AI の API キー、ライブラリの場所。
 import { useEffect, useState } from 'react'
 import {
   Alert, Box, Button, Dialog, DialogActions, DialogContent, DialogTitle, Divider, FormControlLabel, IconButton, InputAdornment, Link,
@@ -7,17 +7,22 @@ import {
 import FolderOpenOutlined from '@mui/icons-material/FolderOpenOutlined'
 import Visibility from '@mui/icons-material/Visibility'
 import VisibilityOff from '@mui/icons-material/VisibilityOff'
+import { Trans, useTranslation } from 'react-i18next'
 import { api, type AppInfo } from '../api'
 import { useActions } from '../actions'
 import { useStore } from '../store'
 import type { ThemePreference } from '../themeColors'
+import type { LanguagePreference } from '../i18n'
 
-export function SettingsDialog({ open, onClose, themePreference, onThemePreferenceChange }: {
+export function SettingsDialog({ open, onClose, themePreference, onThemePreferenceChange, languagePreference, onLanguagePreferenceChange }: {
   open: boolean
   onClose: () => void
   themePreference: ThemePreference
   onThemePreferenceChange: (value: ThemePreference) => void
+  languagePreference: LanguagePreference
+  onLanguagePreferenceChange: (value: LanguagePreference) => void
 }) {
+  const { t } = useTranslation()
   const { run } = useStore()
   const actions = useActions()
   const [info, setInfo] = useState<AppInfo | null>(null)
@@ -32,57 +37,68 @@ export function SettingsDialog({ open, onClose, themePreference, onThemePreferen
   useEffect(() => { if (open) { setKey(''); setShow(false); refresh() } }, [open])
 
   const saveKey = async (value: string) => {
-    const ok = await run(() => api.aiSetKey(value.trim()), value.trim() ? 'API キーを保存しました' : 'API キーを削除しました')
+    const ok = await run(() => api.aiSetKey(value.trim()), value.trim() ? t('settings.keySaved') : t('settings.keyDeleted'))
     if (ok !== undefined) { setKey(''); refresh() }
   }
 
   return (
     <Dialog open={open} onClose={onClose} maxWidth="sm" fullWidth>
-      <DialogTitle>設定</DialogTitle>
+      <DialogTitle>{t('settings.title')}</DialogTitle>
       <DialogContent>
         <Stack spacing={3} sx={{ pt: 1 }}>
           <Box>
-            <Typography id="appearance-label" variant="subtitle2" gutterBottom>外観</Typography>
+            <Typography id="appearance-label" variant="subtitle2" gutterBottom>{t('settings.appearance')}</Typography>
             <RadioGroup row aria-labelledby="appearance-label" value={themePreference} onChange={(_, value) => {
               if (value === 'system' || value === 'light' || value === 'dark') onThemePreferenceChange(value)
             }}>
-              <FormControlLabel value="system" control={<Radio size="small" />} label="システム" />
-              <FormControlLabel value="light" control={<Radio size="small" />} label="ライト" />
-              <FormControlLabel value="dark" control={<Radio size="small" />} label="ダーク" />
+              <FormControlLabel value="system" control={<Radio size="small" />} label={t('settings.system')} />
+              <FormControlLabel value="light" control={<Radio size="small" />} label={t('settings.light')} />
+              <FormControlLabel value="dark" control={<Radio size="small" />} label={t('settings.dark')} />
+            </RadioGroup>
+          </Box>
+          <Box>
+            <Typography id="language-label" variant="subtitle2" gutterBottom>{t('settings.language')}</Typography>
+            <RadioGroup row aria-labelledby="language-label" value={languagePreference} onChange={(_, value) => {
+              if (value === 'system' || value === 'ja' || value === 'en') void onLanguagePreferenceChange(value)
+            }}>
+              <FormControlLabel value="system" control={<Radio size="small" />} label={t('settings.system')} />
+              {/* 言語名はその言語自身で書く（読めない言語に切り替えても戻せるように） */}
+              <FormControlLabel value="ja" control={<Radio size="small" />} label="日本語" />
+              <FormControlLabel value="en" control={<Radio size="small" />} label="English" />
             </RadioGroup>
           </Box>
           <Divider />
           <Box>
-            <Typography variant="subtitle2" gutterBottom>AI（タグの提案・整理）</Typography>
+            <Typography variant="subtitle2" gutterBottom>{t('settings.ai')}</Typography>
             <Typography variant="body2" color="text.secondary" sx={{ mb: 1.5 }}>
-              Anthropic の API キーを入れると、Claude がタグを提案します。キーは OS のキーチェーン（資格情報マネージャー）に保存します。
-              キーは <Link component="button" variant="body2" onClick={() => actions.openUrl('https://platform.claude.com/settings/keys')}>Claude Console</Link> で作れます。
+              <Trans i18nKey="settings.aiDescription"
+                components={{ console: <Link component="button" variant="body2" onClick={() => actions.openUrl('https://platform.claude.com/settings/keys')} /> }} />
             </Typography>
             {ai?.fromEnv ? (
-              <Alert severity="info">環境変数 ANTHROPIC_API_KEY のキーを使っています。</Alert>
+              <Alert severity="info">{t('settings.keyFromEnv')}</Alert>
             ) : (
               <Stack direction="row" spacing={1} alignItems="flex-start">
                 <TextField size="small" fullWidth type={show ? 'text' : 'password'} value={key} onChange={(e) => setKey(e.target.value)}
-                  placeholder={ai?.available ? '保存済み（変えるときだけ入力）' : 'sk-ant-…'} autoComplete="off"
+                  placeholder={ai?.available ? t('settings.keySavedPlaceholder') : 'sk-ant-…'} autoComplete="off"
                   onKeyDown={(e) => e.key === 'Enter' && key.trim() && saveKey(key)}
                   InputProps={{ endAdornment: <InputAdornment position="end"><IconButton size="small" onClick={() => setShow(!show)}>{show ? <VisibilityOff fontSize="small" /> : <Visibility fontSize="small" />}</IconButton></InputAdornment> }} />
-                <Button variant="contained" disabled={!key.trim()} onClick={() => saveKey(key)}>保存</Button>
-                {ai?.available && <Button color="error" onClick={() => saveKey('')}>削除</Button>}
+                <Button variant="contained" disabled={!key.trim()} onClick={() => saveKey(key)}>{t('common.save')}</Button>
+                {ai?.available && <Button color="error" onClick={() => saveKey('')}>{t('common.delete')}</Button>}
               </Stack>
             )}
           </Box>
           <Divider />
           <Box>
-            <Typography variant="subtitle2" gutterBottom>ライブラリ</Typography>
+            <Typography variant="subtitle2" gutterBottom>{t('settings.library')}</Typography>
             <Stack direction="row" alignItems="center" spacing={1}>
               <Typography variant="body2" sx={{ fontFamily: 'ui-monospace, monospace', flex: 1, wordBreak: 'break-all' }}>{info?.root ?? '…'}</Typography>
               <IconButton size="small" disabled={!info} onClick={() => info && actions.reveal(info.root)}><FolderOpenOutlined fontSize="small" /></IconButton>
             </Stack>
-            <Typography variant="caption" color="text.secondary">ファイルはモデルごとのフォルダに置いています。Finder / エクスプローラーで直接足したファイルも、次に開いたときに取り込みます。</Typography>
+            <Typography variant="caption" color="text.secondary">{t('settings.libraryDescription')}</Typography>
           </Box>
         </Stack>
       </DialogContent>
-      <DialogActions><Button onClick={onClose}>閉じる</Button></DialogActions>
+      <DialogActions><Button onClick={onClose}>{t('common.close')}</Button></DialogActions>
     </Dialog>
   )
 }

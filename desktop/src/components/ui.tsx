@@ -5,8 +5,9 @@ import {
   Stack, TextField, Typography, createFilterOptions, type SxProps,
 } from '@mui/material'
 import ViewInArOutlined from '@mui/icons-material/ViewInArOutlined'
+import { useTranslation } from 'react-i18next'
 import { api, fileUrl, type Model } from '../api'
-import { canPreview3D, DEFAULT_COLOR, isImage, normalizeTag, STATUSES } from '../domain'
+import { canPreview3D, DEFAULT_COLOR, isImage, normalizeTag, STATUSES, statusLabel } from '../domain'
 import { useLib } from '../store'
 import { modelThumbUrl } from '../three/thumbs'
 import type { Status, Tag } from '../api'
@@ -26,6 +27,7 @@ type Pending =
   | { type: 'prompt'; o: PromptOptions; resolve: (v: string | null) => void }
 
 export function DialogsProvider({ children }: { children: ReactNode }) {
+  const { t } = useTranslation()
   const [pending, setPending] = useState<Pending | null>(null)
   const [text, setText] = useState('')
   const confirm = useCallback((o: ConfirmOptions) => new Promise<boolean>((resolve) => setPending({ type: 'confirm', o, resolve })), [])
@@ -54,10 +56,10 @@ export function DialogsProvider({ children }: { children: ReactNode }) {
               )}
             </DialogContent>
             <DialogActions>
-              <Button onClick={() => close(false)}>キャンセル</Button>
+              <Button onClick={() => close(false)}>{t('common.cancel')}</Button>
               <Button type="submit" variant="contained" color={pending.type === 'confirm' && pending.o.destructive ? 'error' : 'primary'}
                 autoFocus={pending.type === 'confirm'} disabled={pending.type === 'prompt' && !text.trim()}>
-                {pending.o.ok ?? 'OK'}
+                {pending.o.ok ?? t('common.ok')}
               </Button>
             </DialogActions>
           </form>
@@ -120,7 +122,7 @@ export function ModelThumb({ model, size = 256, sx, radius = 1.5 }: { model: Mod
 
 export function StatusChip({ status, size = 'small' }: { status: Status; size?: 'small' | 'medium' }) {
   const s = STATUSES.find((x) => x.value === status)!
-  return <Chip size={size} label={s.label} color={s.color} variant={status === 'todo' ? 'outlined' : 'filled'} />
+  return <Chip size={size} label={statusLabel(status)} color={s.color} variant={status === 'todo' ? 'outlined' : 'filled'} />
 }
 
 /** 同じ星を押すと評価を外す。 */
@@ -139,6 +141,7 @@ export function TagEditor({ tags, onAdd, onRemove, onOpen }: {
   onRemove: (tag: Tag) => void
   onOpen?: (tag: Tag) => void
 }) {
+  const { t } = useTranslation()
   const lib = useLib()
   const [input, setInput] = useState('')
   const attached = new Set(tags.map((t) => t.id))
@@ -176,7 +179,7 @@ export function TagEditor({ tags, onAdd, onRemove, onOpen }: {
         renderInput={(params) => (
           <TextField
             {...params}
-            placeholder="タグを追加…"
+            placeholder={t('ui.addTag')}
             onKeyDown={(e) => {
               if (e.key === 'Tab' && input.trim()) {
                 const first = filter(options, { inputValue: input, getOptionLabel: (o) => o.name })[0]

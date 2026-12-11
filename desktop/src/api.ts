@@ -1,5 +1,10 @@
 // Rust 側（src-tauri/src/lib.rs）のコマンドの型付き呼び出し口。画面からはここ以外で invoke しない。
-import { convertFileSrc, invoke } from '@tauri-apps/api/core'
+import { convertFileSrc, invoke as rawInvoke, type InvokeArgs, type InvokeOptions } from '@tauri-apps/api/core'
+import { errorText } from './i18n'
+
+/** 失敗は画面の言語の文（string）にして投げる。 */
+const invoke = <T>(cmd: string, args?: InvokeArgs, options?: InvokeOptions) =>
+  rawInvoke<T>(cmd, args, options).catch((e: unknown) => { throw errorText(e) })
 
 export type Status = 'todo' | 'sliced' | 'printed'
 export type FileKind = 'model' | 'gcode' | 'image' | 'other'

@@ -33,11 +33,11 @@ pub fn load(path: &Path) -> R<Vec<Part>> {
         "3mf" => three_mf(path)?,
         "obj" => vec![Part { name: String::new(), tris: obj(&fs::read_to_string(path).s()?) }],
         "ply" => vec![Part { name: String::new(), tris: ply(&fs::read(path).s()?)? }],
-        _ => return Err(format!("{ext} はプレビューできません")),
+        _ => return Err(err!("mesh.unsupported", ext = ext)),
     };
     let parts: Vec<Part> = parts.into_iter().filter(|p| !p.tris.is_empty()).collect();
     if parts.is_empty() {
-        return Err("形状が見つかりません".into());
+        return Err(err!("mesh.empty"));
     }
     Ok(parts)
 }
@@ -115,7 +115,7 @@ fn stl(data: &[u8]) -> R<Vec<f32>> {
     }
     tris.truncate(tris.len() / 9 * 9);
     if tris.is_empty() {
-        return Err("STL を読めません".into());
+        return Err(err!("mesh.broken", format = "STL"));
     }
     Ok(tris)
 }
@@ -155,7 +155,7 @@ fn obj(text: &str) -> Vec<f32> {
 // ---------- PLY ----------
 
 fn ply(data: &[u8]) -> R<Vec<f32>> {
-    let header_end = data.windows(10).position(|w| w == b"end_header").ok_or("PLY のヘッダがありません")?;
+    let header_end = data.windows(10).position(|w| w == b"end_header").ok_or_else(|| err!("mesh.broken", format = "PLY"))?;
     let header = String::from_utf8_lossy(&data[..header_end]);
     let mut body = &data[header_end + 10..];
     while let Some((&c, rest)) = body.split_first() {
@@ -210,13 +210,13 @@ fn ply(data: &[u8]) -> R<Vec<f32>> {
     for _ in 0..n_vert {
         let mut v = [0f32; 3];
         for (i, t) in vprops.iter().enumerate() {
-            let x = r.num(t).ok_or("PLY の頂点が途中で切れています")? as f32;
+            let x = r.num(t).ok_or_else(|| err!("mesh.broken", format = "PLY"))? as f32;
             if i == xi { v[0] = x } else if i == yi { v[1] = x } else if i == zi { v[2] = x }
         }
         verts.push(v);
     }
     for _ in 0..n_face {
-        let n = r.num(&face_types.0).ok_or("PLY の面が途中で切れています")? as usize;
+        let n = r.num(&face_types.0).ok_or_else(|| err!("mesh.broken", format = "PLY"))? as usize;
         let idx: Vec<usize> = (0..n).filter_map(|_| r.num(&face_types.1).map(|x| x as usize)).collect();
         fan(&idx, &verts, &mut tris);
     }
@@ -329,7 +329,7 @@ fn three_mf(path: &Path) -> R<Vec<Part>> {
         entry.read_to_end(&mut data).s()?;
         files.insert(name, parse_model(&data));
     }
-    let root = files.get(ROOT).ok_or("3MF に 3D/3dmodel.model がありません")?;
+    let root = files.get(ROOT).ok_or_else(|| err!("mesh.broken", format = "3MF"))?;
     let mut entries: Vec<Component> = if root.items.is_empty() {
         let mut ids: Vec<&String> = root.objects.keys().collect();
         ids.sort();
@@ -380,7 +380,6 @@ fn three_mf(path: &Path) -> R<Vec<Part>> {
         let mut tris = vec![];
         emit(&files, &e.object, &p, &e.transform, 0, &mut tris);
         let name = lookup(&e.object, &p).map(|o| o.name.clone()).unwrap_or_default();
-        let name = if name.is_empty() { format!("パーツ {}", parts.len() + 1) } else { name };
         parts.push(Part { name, tris });
     }
     Ok(parts)

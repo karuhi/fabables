@@ -10,6 +10,7 @@ import EditOutlined from '@mui/icons-material/EditOutlined'
 import HistoryOutlined from '@mui/icons-material/HistoryOutlined'
 import PrintOutlined from '@mui/icons-material/PrintOutlined'
 import ViewInArOutlined from '@mui/icons-material/ViewInArOutlined'
+import { useTranslation } from 'react-i18next'
 import { api, type Filament, type LibFile, type Model, type PrintRecord } from '../api'
 import {
   canMeasure, DEFAULT_SPEED, defaultDensity, estimateFactor, estimateGrams, estimateSeconds, filamentGrams, filamentLabel, fmt,
@@ -28,6 +29,7 @@ const toLocalInput = (ms: number) => {
 }
 
 export function RecordEditor({ open, model, record, onClose }: { open: boolean; model: Model | null; record: PrintRecord | null; onClose: () => void }) {
+  const { t } = useTranslation()
   const { lib, run } = useStore()
   const gcodes = model ? lib.files(model.id).filter((f) => f.kind === 'gcode') : []
   const [date, setDate] = useState(Date.now())
@@ -98,7 +100,7 @@ export function RecordEditor({ open, model, record, onClose }: { open: boolean; 
   return (
     <Dialog open={open} onClose={onClose} maxWidth="sm" fullWidth>
       <DialogTitle>
-        {record ? '印刷記録を編集' : '印刷を記録'}
+        {record ? t('records.editTitle') : t('ledger.logPrint')}
         {model && <Typography variant="body2" color="text.secondary">{model.name}</Typography>}
       </DialogTitle>
       <DialogContent>
@@ -109,50 +111,50 @@ export function RecordEditor({ open, model, record, onClose }: { open: boolean; 
               setGcodeId(v)
               prefill(gcodes.find((f) => f.id === v))
             }}>
-              <MenuItem value="">指定なし</MenuItem>
-              {gcodes.map((f) => <MenuItem key={f.id} value={f.id}>{f.fileName}{f.printTime ? `（${f.printTime}）` : ''}</MenuItem>)}
+              <MenuItem value="">{t('records.notSet')}</MenuItem>
+              {gcodes.map((f) => <MenuItem key={f.id} value={f.id}>{f.fileName}{f.printTime ? t('records.paren', { value: f.printTime }) : ''}</MenuItem>)}
             </TextField>
           )}
           <Stack direction="row" spacing={2} alignItems="center">
-            <TextField size="small" type="datetime-local" label="日時" value={toLocalInput(date)} onChange={(e) => e.target.value && setDate(new Date(e.target.value).getTime())} InputLabelProps={{ shrink: true }} sx={{ flex: 1 }} />
-            <FormControlLabel control={<Switch checked={succeeded} onChange={(e) => setSucceeded(e.target.checked)} />} label="成功" />
+            <TextField size="small" type="datetime-local" label={t('ledger.col.date')} value={toLocalInput(date)} onChange={(e) => e.target.value && setDate(new Date(e.target.value).getTime())} InputLabelProps={{ shrink: true }} sx={{ flex: 1 }} />
+            <FormControlLabel control={<Switch checked={succeeded} onChange={(e) => setSucceeded(e.target.checked)} />} label={t('records.succeeded')} />
           </Stack>
           <Stack direction="row" spacing={2}>
-            <TextField select size="small" label="プリンター" value={printerId} onChange={(e) => setPrinterId(e.target.value === '' ? '' : Number(e.target.value))} sx={{ flex: 1 }}>
-              <MenuItem value="">指定なし</MenuItem>
+            <TextField select size="small" label={t('ledger.col.printer')} value={printerId} onChange={(e) => setPrinterId(e.target.value === '' ? '' : Number(e.target.value))} sx={{ flex: 1 }}>
+              <MenuItem value="">{t('records.notSet')}</MenuItem>
               {lib.snap.printers.map((p) => <MenuItem key={p.id} value={p.id}>{p.name}</MenuItem>)}
             </TextField>
-            <TextField select size="small" label="フィラメント" value={filamentId} onChange={(e) => setFilamentId(e.target.value === '' ? '' : Number(e.target.value))} sx={{ flex: 1 }}>
-              <MenuItem value="">指定なし</MenuItem>
+            <TextField select size="small" label={t('library.stats.filament')} value={filamentId} onChange={(e) => setFilamentId(e.target.value === '' ? '' : Number(e.target.value))} sx={{ flex: 1 }}>
+              <MenuItem value="">{t('records.notSet')}</MenuItem>
               {lib.snap.filaments.map((f) => (
                 <MenuItem key={f.id} value={f.id}>
-                  <Swatch hex={f.colorHex} />{filamentLabel(f)}（残 {fmt.weight(Math.max(0, f.remainingGrams))}）
+                  <Swatch hex={f.colorHex} />{filamentLabel(f)}{t('records.remainingParen', { amount: fmt.weight(Math.max(0, f.remainingGrams)) })}
                 </MenuItem>
               ))}
             </TextField>
           </Stack>
           {!lib.snap.printers.length && !lib.snap.filaments.length && (
-            <Typography variant="caption" color="text.secondary">プリンターやフィラメントはサイドバーの「印刷台帳」で登録できます</Typography>
+            <Typography variant="caption" color="text.secondary">{t('records.registerHint')}</Typography>
           )}
           <Stack direction="row" spacing={2} alignItems="center">
-            <TextField size="small" type="number" label="時間" value={hours} onChange={(e) => setHours(e.target.value)} inputProps={{ min: 0 }} sx={{ width: 110 }}
-              InputProps={{ endAdornment: <InputAdornment position="end">時間</InputAdornment> }} />
-            <TextField size="small" type="number" label="分" value={minutes} onChange={(e) => setMinutes(e.target.value)} inputProps={{ min: 0, max: 59 }} sx={{ width: 100 }}
-              InputProps={{ endAdornment: <InputAdornment position="end">分</InputAdornment> }} />
-            <TextField size="small" type="number" label="使用量" value={grams} placeholder="—" onChange={(e) => setGrams(e.target.value)} inputProps={{ min: 0, step: 0.1 }} sx={{ width: 130 }}
+            <TextField size="small" type="number" label={t('ledger.col.time')} value={hours} onChange={(e) => setHours(e.target.value)} inputProps={{ min: 0 }} sx={{ width: 110 }}
+              InputProps={{ endAdornment: <InputAdornment position="end">{t('records.hoursUnit')}</InputAdornment> }} />
+            <TextField size="small" type="number" label={t('records.minutes')} value={minutes} onChange={(e) => setMinutes(e.target.value)} inputProps={{ min: 0, max: 59 }} sx={{ width: 100 }}
+              InputProps={{ endAdornment: <InputAdornment position="end">{t('records.minutesUnit')}</InputAdornment> }} />
+            <TextField size="small" type="number" label={t('ledger.col.used')} value={grams} placeholder="—" onChange={(e) => setGrams(e.target.value)} inputProps={{ min: 0, step: 0.1 }} sx={{ width: 130 }}
               InputProps={{ endAdornment: <InputAdornment position="end">g</InputAdornment> }} />
             {filament && (
               <Typography variant="body2" color="text.secondary" sx={{ fontVariantNumeric: 'tabular-nums' }}>
-                残量 {fmt.weight(Math.max(0, before))} → {fmt.weight(Math.max(0, before - g))}
+                {t('records.remainingChange', { before: fmt.weight(Math.max(0, before)), after: fmt.weight(Math.max(0, before - g)) })}
               </Typography>
             )}
           </Stack>
-          <TextField size="small" label="メモ" placeholder="設定・結果・気付いたことなど" value={note} onChange={(e) => setNote(e.target.value)} multiline minRows={2} />
+          <TextField size="small" label={t('detail.notes')} placeholder={t('records.notePlaceholder')} value={note} onChange={(e) => setNote(e.target.value)} multiline minRows={2} />
         </Stack>
       </DialogContent>
       <DialogActions>
-        <Button onClick={onClose}>キャンセル</Button>
-        <Button variant="contained" onClick={save}>{record ? '保存' : '記録'}</Button>
+        <Button onClick={onClose}>{t('common.cancel')}</Button>
+        <Button variant="contained" onClick={save}>{record ? t('common.save') : t('records.log')}</Button>
       </DialogActions>
     </Dialog>
   )
@@ -172,6 +174,7 @@ export const recordTotals = (records: PrintRecord[]) => ({
 // ---------- 印刷ログ（モデル詳細） ----------
 
 export function PrintLogSection({ model }: { model: Model }) {
+  const { t } = useTranslation()
   const { lib, run } = useStore()
   const dialogs = useDialogs()
   const [editing, setEditing] = useState<{ record: PrintRecord | null } | null>(null)
@@ -189,11 +192,11 @@ export function PrintLogSection({ model }: { model: Model }) {
   }
 
   return (
-    <Section title="印刷ログ" action={<Button size="small" startIcon={<AddOutlined />} onClick={() => setEditing({ record: null })}>印刷を記録</Button>}>
+    <Section title={t('records.printLog')} action={<Button size="small" startIcon={<AddOutlined />} onClick={() => setEditing({ record: null })}>{t('ledger.logPrint')}</Button>}>
       {records.length > 0 && (
         <Stack direction="row" spacing={2} sx={{ color: 'text.secondary', mb: 1, fontSize: 13 }}>
-          <span>{totals.count} 回印刷</span>
-          {totals.count > totals.success && <Box component="span" sx={{ color: 'error.main' }}>失敗 {totals.count - totals.success}</Box>}
+          <span>{t('records.printCount', { count: totals.count })}</span>
+          {totals.count > totals.success && <Box component="span" sx={{ color: 'error.main' }}>{t('records.failedCount', { count: totals.count - totals.success })}</Box>}
           {totals.seconds > 0 && <span>{fmt.duration(totals.seconds)}</span>}
           {totals.grams > 0 && <span>{fmt.weight(totals.grams)}</span>}
         </Stack>
@@ -201,23 +204,24 @@ export function PrintLogSection({ model }: { model: Model }) {
       {legacy && (
         <Stack direction="row" alignItems="center" spacing={1} sx={{ color: 'text.secondary', py: 0.5 }}>
           <HistoryOutlined fontSize="small" />
-          <Typography variant="body2">（記録なし）{fmt.date(legacy)}</Typography>
+          <Typography variant="body2">{t('records.legacy', { date: fmt.date(legacy) })}</Typography>
           <Box sx={{ flex: 1 }} />
-          <Tooltip title="この印刷日で印刷ログを 1 件作ります"><Button size="small" onClick={() => convertLegacy(legacy)}>記録に変換</Button></Tooltip>
+          <Tooltip title={t('records.convertTooltip')}><Button size="small" onClick={() => convertLegacy(legacy)}>{t('records.convert')}</Button></Tooltip>
         </Stack>
       )}
       {records.map((r) => (
         <RecordRow key={r.id} record={r} onEdit={() => setEditing({ record: r })} onDelete={async () => {
-          if (await dialogs.confirm({ title: 'この印刷記録を削除しますか？', message: '使ったフィラメントは残量に戻ります。', ok: '削除', destructive: true })) await run(() => api.deleteRecords([r.id]))
+          if (await dialogs.confirm({ title: t('ledger.deleteRecordTitle'), message: t('records.deleteRestore'), ok: t('common.delete'), destructive: true })) await run(() => api.deleteRecords([r.id]))
         }} />
       ))}
-      {records.length === 0 && !legacy && <Typography variant="body2" color="text.secondary">まだ印刷の記録はありません</Typography>}
+      {records.length === 0 && !legacy && <Typography variant="body2" color="text.secondary">{t('ledger.noRecordsYet')}</Typography>}
       <RecordEditor open={!!editing} model={model} record={editing?.record ?? null} onClose={() => setEditing(null)} />
     </Section>
   )
 }
 
 function RecordRow({ record, onEdit, onDelete }: { record: PrintRecord; onEdit: () => void; onDelete: () => void }) {
+  const { t } = useTranslation()
   const lib = useLib()
   const printer = lib.snap.printers.find((p) => p.id === record.printerId)
   const filament = lib.snap.filaments.find((f) => f.id === record.filamentId)
@@ -227,7 +231,7 @@ function RecordRow({ record, onEdit, onDelete }: { record: PrintRecord; onEdit: 
       <Box sx={{ flex: 1, minWidth: 0 }}>
         <Stack direction="row" alignItems="center" spacing={1}>
           <Typography variant="body2" sx={{ fontVariantNumeric: 'tabular-nums' }}>{fmt.dateTime(record.date)}</Typography>
-          {!record.succeeded && <Chip label="失敗" size="small" color="error" sx={{ height: 18 }} />}
+          {!record.succeeded && <Chip label={t('records.failed')} size="small" color="error" sx={{ height: 18 }} />}
         </Stack>
         <Typography variant="caption" color="text.secondary" component="div" noWrap>
           {[printer?.name, gcode?.fileName].filter(Boolean).join(' · ')}
@@ -258,6 +262,7 @@ function densityFor(material: string, filaments: Filament[]) {
 }
 
 export function EstimateSection({ model }: { model: Model }) {
+  const { t } = useTranslation()
   const lib = useLib()
   const [addPrinter, setAddPrinter] = useState(false)
   const files = lib.files(model.id).filter((f) => f.kind === 'model' && canMeasure(f.fileName))
@@ -268,37 +273,37 @@ export function EstimateSection({ model }: { model: Model }) {
   const computing = files.some((f) => !stats.has(f.path))
   const volumes = files.map((f) => stats.get(f.path)?.volume).filter((v): v is number => v != null && v > 0)
   const total = volumes.length ? volumes.reduce((a, b) => a + b, 0) : null
-  const grams = (v: number) => `約 ${fmt.weight(estimateGrams(v, fill.factor, density.density))}`
-  const time = (speed: number) => (total && speed > 0 ? `約 ${fmt.duration(estimateSeconds(total, fill.factor, speed))}` : computing ? '計算中…' : '—')
+  const grams = (v: number) => t('estimate.about', { value: fmt.weight(estimateGrams(v, fill.factor, density.density)) })
+  const time = (speed: number) => (total && speed > 0 ? t('estimate.about', { value: fmt.duration(estimateSeconds(total, fill.factor, speed)) }) : computing ? t('estimate.computing') : '—')
   const printers = lib.snap.printers
 
   return (
-    <Section title={<>見積もり <Chip label="目安" size="small" sx={{ height: 18, ml: 0.5, fontSize: 11 }} /></>}>
+    <Section title={<>{t('estimate.title')} <Chip label={t('estimate.rough')} size="small" sx={{ height: 18, ml: 0.5, fontSize: 11 }} /></>}>
       <Stack spacing={0.75}>
         {files.map((f) => {
           const st = stats.get(f.path)
           return (
             <Row key={f.id} icon={<ViewInArOutlined fontSize="small" />} label={f.fileName}>
-              {!stats.has(f.path) ? '計算中…' : st && st.volume > 0 ? (
+              {!stats.has(f.path) ? t('estimate.computing') : st && st.volume > 0 ? (
                 <><Box component="span" sx={{ color: 'text.secondary', mr: 1 }}>{(st.volume / 1000).toFixed(1)} cm³</Box>{grams(st.volume)}</>
-              ) : <Box component="span" sx={{ color: 'text.disabled' }}>計算できません</Box>}
+              ) : <Box component="span" sx={{ color: 'text.disabled' }}>{t('estimate.cannot')}</Box>}
             </Row>
           )
         })}
         {files.length > 1 && total && (
-          <Row label={<>全ファイル合計{computing && <Typography variant="caption" color="text.secondary"> 計算中のファイルを除く</Typography>}</>}>
+          <Row label={<>{t('estimate.allFiles')}{computing && <Typography variant="caption" color="text.secondary"> {t('estimate.excludingComputing')}</Typography>}</>}>
             <b>{grams(total)}</b>
           </Row>
         )}
         <Box sx={{ borderTop: 1, borderColor: 'divider', my: 0.5 }} />
         {printers.length === 0 ? (
-          <Row icon={<PrintOutlined fontSize="small" />} label={<>標準（{DEFAULT_SPEED} mm³/s）<br /><Link component="button" variant="caption" onClick={() => setAddPrinter(true)}>プリンターを登録すると機種ごとに見積もれます…</Link></>}>{time(DEFAULT_SPEED)}</Row>
+          <Row icon={<PrintOutlined fontSize="small" />} label={<>{t('estimate.standard', { speed: DEFAULT_SPEED })}<br /><Link component="button" variant="caption" onClick={() => setAddPrinter(true)}>{t('estimate.registerPrinter')}</Link></>}>{time(DEFAULT_SPEED)}</Row>
         ) : printers.map((p) => (
           <Row key={p.id} icon={<PrintOutlined fontSize="small" />} label={<>{p.name} <Typography component="span" variant="caption" color="text.secondary">{p.volumetricSpeed} mm³/s</Typography></>}>{time(p.volumetricSpeed)}</Row>
         ))}
       </Stack>
       <Typography variant="caption" color="text.secondary" component="p" sx={{ mt: 1.5 }}>
-        充填率 約{Math.round(fill.factor * 100)}%（外周 {fill.perimeters}・インフィル {Math.round(fill.infill * 100)}%）× 密度 {density.density.toFixed(2)} g/cm³（{density.source}）で概算。サポート・ブリム・移動時間は含みません。
+        {t('estimate.method', { fill: Math.round(fill.factor * 100), perimeters: fill.perimeters, infill: Math.round(fill.infill * 100), density: density.density.toFixed(2), source: density.source })}
       </Typography>
       <NewPrinterDialog open={addPrinter} onClose={() => setAddPrinter(false)} />
     </Section>
@@ -318,6 +323,7 @@ function Row({ icon, label, children }: { icon?: React.ReactNode; label: React.R
 // ---------- プリンター追加 ----------
 
 export function NewPrinterDialog({ open, onClose }: { open: boolean; onClose: () => void }) {
+  const { t } = useTranslation()
   const { run } = useStore()
   const [name, setName] = useState('')
   const [speed, setSpeed] = useState('10')
@@ -327,15 +333,15 @@ export function NewPrinterDialog({ open, onClose }: { open: boolean; onClose: ()
   const brands = useMemo(() => [...new Set(PRINTER_TEMPLATES.map((t) => t.brand))], [])
   useEffect(() => { if (open) { setName(''); setSpeed('10'); setNozzle('0.4mm'); setNotes('') } }, [open])
   const save = async () => {
-    const id = await run(() => api.insertRow('printers', { name: name.trim() || 'プリンター', volumetricSpeed: parseFloat(speed) || DEFAULT_SPEED, nozzle, notes }))
+    const id = await run(() => api.insertRow('printers', { name: name.trim() || t('ledger.printer'), volumetricSpeed: parseFloat(speed) || DEFAULT_SPEED, nozzle, notes }))
     if (id != null) onClose()
   }
   return (
     <Dialog open={open} onClose={onClose} maxWidth="xs" fullWidth>
-      <DialogTitle>プリンターを追加</DialogTitle>
+      <DialogTitle>{t('ledger.addPrinter')}</DialogTitle>
       <DialogContent>
         <Stack spacing={2} sx={{ pt: 1 }}>
-          <Button variant="outlined" onClick={(e) => setMenu(e.currentTarget)}>よく使われる機種から選ぶ…</Button>
+          <Button variant="outlined" onClick={(e) => setMenu(e.currentTarget)}>{t('records.pickTemplate')}</Button>
           <Menu anchorEl={menu} open={!!menu} onClose={() => setMenu(null)} slotProps={{ paper: { sx: { maxHeight: 420 } } }}>
             {brands.flatMap((b) => [
               <ListSubheader key={b} sx={{ lineHeight: '28px' }}>{b}</ListSubheader>,
@@ -347,18 +353,18 @@ export function NewPrinterDialog({ open, onClose }: { open: boolean; onClose: ()
               )),
             ])}
           </Menu>
-          <TextField size="small" label="名前" value={name} onChange={(e) => setName(e.target.value)} autoFocus />
+          <TextField size="small" label={t('common.name')} value={name} onChange={(e) => setName(e.target.value)} autoFocus />
           <Stack direction="row" spacing={2}>
-            <TextField size="small" label="ノズル" value={nozzle} onChange={(e) => setNozzle(e.target.value)} sx={{ flex: 1 }} />
-            <TextField size="small" type="number" label="体積速度" value={speed} onChange={(e) => setSpeed(e.target.value)} sx={{ flex: 1 }}
-              InputProps={{ endAdornment: <InputAdornment position="end">mm³/s</InputAdornment> }} helperText="見積もり用の実効値" />
+            <TextField size="small" label={t('detail.settings.nozzle')} value={nozzle} onChange={(e) => setNozzle(e.target.value)} sx={{ flex: 1 }} />
+            <TextField size="small" type="number" label={t('ledger.volumetricSpeed')} value={speed} onChange={(e) => setSpeed(e.target.value)} sx={{ flex: 1 }}
+              InputProps={{ endAdornment: <InputAdornment position="end">mm³/s</InputAdornment> }} helperText={t('records.speedHelper')} />
           </Stack>
-          <TextField size="small" label="メモ" value={notes} onChange={(e) => setNotes(e.target.value)} />
+          <TextField size="small" label={t('detail.notes')} value={notes} onChange={(e) => setNotes(e.target.value)} />
         </Stack>
       </DialogContent>
       <DialogActions>
-        <Button onClick={onClose}>キャンセル</Button>
-        <Button variant="contained" onClick={save}>追加</Button>
+        <Button onClick={onClose}>{t('common.cancel')}</Button>
+        <Button variant="contained" onClick={save}>{t('common.add')}</Button>
       </DialogActions>
     </Dialog>
   )

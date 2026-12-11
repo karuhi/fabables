@@ -4,6 +4,7 @@ import { createContext, useCallback, useContext, useEffect, useMemo, useRef, use
 import { Alert, Snackbar } from '@mui/material'
 import { api, type Collection, type LibFile, type Model, type PrintRecord, type Snapshot, type Status, type Tag } from './api'
 import { byName, effectiveStatus } from './domain'
+import i18n from './i18n'
 
 export type View =
   | { kind: 'library' }
@@ -177,7 +178,7 @@ export function StoreProvider({ children }: { children: ReactNode }) {
 
   const setView = useCallback((v: View) => { setViewState(v); setOpenModelId(null) }, [])
 
-  if (error && !snap) return <Alert severity="error" sx={{ m: 4 }}>データを読み込めませんでした: {error}</Alert>
+  if (error && !snap) return <Alert severity="error" sx={{ m: 4 }}>{i18n.t('errors.loadFailed', { detail: error })}</Alert>
   if (!lib) return null
 
   return (
@@ -198,7 +199,7 @@ export function StoreProvider({ children }: { children: ReactNode }) {
 
 export const useStore = () => {
   const c = useContext(Context)
-  if (!c) throw new Error('StoreProvider の外です')
+  if (!c) throw new Error('useStore must be used inside StoreProvider')
   return c
 }
 export const useLib = () => useStore().lib

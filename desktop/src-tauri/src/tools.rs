@@ -107,7 +107,7 @@ pub fn image_thumb(cache: &Path, src: &Path, max: u32) -> R<PathBuf> {
         return Ok(dest);
     }
     fs::create_dir_all(dest.parent().unwrap()).s()?;
-    let img = image::open(src).map_err(|e| format!("画像を読めません（{e}）"))?;
+    let img = image::open(src).map_err(|e| err!("image.unreadable", detail = e))?;
     let small = if img.width() > max || img.height() > max { img.thumbnail(max, max) } else { img };
     small.to_rgb8().save_with_format(&dest, image::ImageFormat::Jpeg).s()?;
     Ok(dest)
@@ -185,14 +185,14 @@ pub fn open_in_flash_studio(paths: &[PathBuf]) -> R<()> {
     }
     #[cfg(target_os = "windows")]
     {
-        let exe = flash_studio_exe().ok_or("Flash Studio が見つかりません")?;
+        let exe = flash_studio_exe().ok_or_else(|| err!("flashStudio.notFound"))?;
         std::process::Command::new(exe).args(paths).spawn().s()?;
         Ok(())
     }
     #[cfg(not(any(target_os = "macos", target_os = "windows")))]
     {
         let _ = paths;
-        Err("この OS では使えません".into())
+        Err(err!("unsupportedOs"))
     }
 }
 

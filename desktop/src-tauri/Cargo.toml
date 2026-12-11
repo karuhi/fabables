@@ -30,6 +30,7 @@ image = { version = "0.25", default-features = false, features = ["jpeg", "png",
 regex = "1"
 keyring = { version = "3", features = ["apple-native", "windows-native"] }
 tokio = { version = "1", features = ["rt-multi-thread", "macros"] }
+sys-locale = "0.3"
 
 [profile.release]
 lto = true
