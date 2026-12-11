@@ -319,7 +319,9 @@ fn three_mf(path: &Path) -> R<Vec<Part>> {
     let mut files: HashMap<String, ModelFile> = HashMap::new();
     for i in 0..archive.len() {
         let mut entry = archive.by_index(i).s()?;
-        let name = entry.name().s()?.trim_start_matches('/').to_string();
+        // 名前を読めないエントリ（サムネイルなど）は飛ばす。1 つのせいで 3MF 全体を落とさない
+        let Ok(raw) = entry.name() else { continue };
+        let name = raw.trim_start_matches('/').to_string();
         if !name.to_lowercase().ends_with(".model") {
             continue;
         }
