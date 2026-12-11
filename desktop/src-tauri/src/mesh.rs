@@ -319,10 +319,10 @@ fn three_mf(path: &Path) -> R<Vec<Part>> {
     let mut files: HashMap<String, ModelFile> = HashMap::new();
     for i in 0..archive.len() {
         let mut entry = archive.by_index(i).s()?;
-        if !entry.name().to_lowercase().ends_with(".model") {
+        let name = entry.name().s()?.trim_start_matches('/').to_string();
+        if !name.to_lowercase().ends_with(".model") {
             continue;
         }
-        let name = entry.name().trim_start_matches('/').to_string();
         let mut data = vec![];
         entry.read_to_end(&mut data).s()?;
         files.insert(name, parse_model(&data));
