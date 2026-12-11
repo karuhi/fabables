@@ -1,8 +1,14 @@
 # Fabables
 
+[![Latest release](https://img.shields.io/github/v/release/karuhi/fabables?include_prereleases&sort=semver)](https://github.com/karuhi/fabables/releases/latest)
+[![License: MIT](https://img.shields.io/github/license/karuhi/fabables)](LICENSE)
+[![Stars](https://img.shields.io/github/stars/karuhi/fabables?style=social)](https://github.com/karuhi/fabables/stargazers)
+
+[English](README.en.md) | 日本語
+
 3D プリント用のモデル（STL / 3MF / OBJ / G-Code など）を手元のフォルダにまとめて管理する Mac / Windows アプリです。
 
-Printables や MakerWorld から落としたモデルが Downloads に散らばっていく問題を解決するために作った個人用ツールです。
+Printables や MakerWorld から落としたモデルが Downloads に散らばっていく問題を解決するために作りました。もとは個人用のツールですが、同じ悩みを持つ人に使ってもらえたらうれしいです。気に入ったら ⭐ Star をお願いします。
 
 ![ライブラリ。モデルが 3D のサムネイル付きで並び、印刷済み・スライス済みのステータスと印刷時間が一目でわかる](docs/images/library.png)
 
@@ -94,6 +100,16 @@ sh scripts/bundle.sh
 - AI によるタグ整理には Anthropic API キーが必要です。
 
 詳しくは [docs/integrations.md](docs/integrations.md) を見てください。
+
+## フィードバック・コントリビュート
+
+Issue も PR も歓迎です。日本語でも英語でも大丈夫です。
+
+- **不具合を見つけた**: [バグ報告](https://github.com/karuhi/fabables/issues/new?template=bug_report.yml)から教えてください
+- **こんな機能がほしい**: [機能の提案](https://github.com/karuhi/fabables/issues/new?template=feature_request.yml)へどうぞ
+- **コードで手伝いたい**: [CONTRIBUTING.md](CONTRIBUTING.md) に進め方があります。手を付けやすい題材は [roadmap.md](docs/roadmap.md) の「既知の制限」にもあります
+
+使ってみた感想だけでもとても励みになります。
 
 ## ライセンス
 
