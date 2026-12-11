@@ -5,6 +5,7 @@
 普段の ~/Fabables と DB には触れない。作ったフォルダを FABABLES_HOME に渡して起動する。
 
     python3 scripts/make-demo.py              # → build/demo
+    python3 scripts/make-demo.py --en         # 英語版 README のスクショ用（モデル名・タグなどを英語に）
     FABABLES_HOME="$PWD/build/demo" npm --prefix desktop run app
 """
 import math
@@ -18,7 +19,9 @@ import sys
 import time
 
 REPO = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
-OUT = os.path.abspath(sys.argv[1]) if len(sys.argv) > 1 else os.path.join(REPO, "build", "demo")
+ARGS = [a for a in sys.argv[1:] if a != "--en"]
+ENGLISH = "--en" in sys.argv[1:]
+OUT = os.path.abspath(ARGS[0]) if ARGS else os.path.join(REPO, "build", "demo")
 LIB = os.path.join(OUT, "library")
 DAY = 86400 * 1000
 NOW = int(time.time() * 1000)
@@ -327,6 +330,46 @@ FILAMENTS = [  # (ブランド, 素材, 色名, hex, スプール, 密度)
     ("Basic", "PLA", "チャコール", "#2B2D42", 250, 1.24),
 ]
 
+# --en のときの置き換え（データの日本語 → 英語）
+EN = {
+    "ツイストベース": "Twist vase", "六角ペン立て": "Hex pen cup", "平歯車 m2 24T": "Spur gear m2 24T", "ギアセット 24T + 10T": "Gear set 24T + 10T",
+    "ケーブルクリップ": "Cable clip", "スマホスタンド": "Phone stand", "ランプシェード": "Lamp shade", "多肉植物の鉢": "Succulent planter",
+    "ヘッドホンハンガー": "Headphone hanger", "六角コースター": "Hex coaster", "デスクトレー": "Desk tray", "つまみ（ローレット）": "Knurled knob",
+    "SD カードホルダー": "SD card holder", "スプールホルダー": "Spool holder", "ボウル": "Bowl", "ダイストレー": "Dice tray",
+    "インテリア": "interior", "花瓶": "vase", "スパイラル": "spiral", "デスク": "desk", "収納": "storage", "機構": "mechanism", "ギア": "gears",
+    "ケーブル": "cable", "ガジェット": "gadget", "照明": "lighting", "植物": "plants", "フック": "hook", "キッチン": "kitchen", "ギフト": "gift",
+    "パーツ": "parts", "プリンター": "printer", "ゲーム": "games",
+    "デスク周り": "Desk setup", "ケーブル整理": "Cable management", "ギフト候補": "Gift ideas", "機構の実験": "Mechanism experiments",
+    "リビングの 1 号機": "Living room #1", "作業部屋の 2 号機": "Workshop #2",
+    "造形サイズ 220 × 220 × 220 mm": "Build volume 220 × 220 × 220 mm", "造形サイズ 256 × 256 × 256 mm": "Build volume 256 × 256 × 256 mm",
+    "マットホワイト": "Matte white", "テラコッタ": "Terracotta", "セージグリーン": "Sage green", "ネイビー": "Navy", "クリア": "Clear", "チャコール": "Charcoal",
+    "なし": "None",
+    "スパイラルモードで一筆書き。マット系 PLA だと積層が目立たない。": "Printed in spiral (vase) mode. Matte PLA hides the layer lines.",
+    "穴は 8mm 軸に圧入。": "The bore is a press fit for an 8 mm shaft.",
+    "10 個まとめて印刷。": "Printed 10 at once.",
+    "横向きで印刷するとサポート不要。": "Print it on its side and no supports are needed.",
+    "E26 の電球用。白の PLA で光がきれいに透ける。": "For an E26 bulb. White PLA diffuses the light nicely.",
+    "受け皿つき。底の水抜き穴はあとでドリルで開ける。": "Comes with a saucer. Drill the drainage hole afterwards.",
+    "途中で色替えすると模様が映える。": "A color change partway through makes the pattern pop.",
+    "D カット 6mm 軸用。": "For a 6 mm D-shaft.",
+    "1 層目が剥がれた": "First layer came loose", "途中でノズル詰まり": "Nozzle clogged midway", "反りで角が浮いた": "Corners lifted from warping",
+    "ねじりを強くした版。": "Version with a stronger twist.",
+}
+
+
+def L(v):
+    """--en なら EN で置き換える（タプル・リストの中も）。"""
+    if not ENGLISH:
+        return v
+    if isinstance(v, str):
+        return EN.get(v, v)
+    if isinstance(v, (list, tuple)):
+        return type(v)(L(x) for x in v)
+    return v
+
+
+MODELS, COLLECTIONS, PRINTERS, FILAMENTS = L(MODELS), L(COLLECTIONS), L(PRINTERS), L(FILAMENTS)
+
 
 def folder(name):
     return re.sub(r'[/\\:*?"<>|]', "-", name)[:80]
@@ -417,25 +460,25 @@ def main():
                 used[fil] += grams
                 ins("records", date=printed_at + k * DAY // 2, model_id=mid, gcode_id=gid, printer_id=rng.choice(printer_ids), filament_id=fil,
                     grams=grams, seconds=int(secs(t) * frac), succeeded=1 if ok else 0,
-                    note="" if ok else rng.choice(["1 層目が剥がれた", "途中でノズル詰まり", "反りで角が浮いた"]))
+                    note="" if ok else L(rng.choice(["1 層目が剥がれた", "途中でノズル詰まり", "反りで角が浮いた"])))
 
     # バージョン（派生）: ツイストベースの v2
-    p = model_ids["ツイストベース"]
-    fn = folder("ツイストベース v2")
+    p = model_ids[L("ツイストベース")]
+    fn = folder(L("ツイストベース") + " v2")
     os.makedirs(os.path.join(LIB, fn, "models"))
     write_stl(os.path.join(LIB, fn, "models", "twist_vase_v2.stl"), twist_vase(math.pi * 0.9))
-    v2 = ins("models", name="ツイストベース", designer="", notes="ねじりを強くした版。", nozzle="0.4mm", layer_height="0.2mm", infill="0%",
-             perimeters="1", material="PLA", supports="なし", folder_name=fn, created_at=NOW - 1 * DAY, status="todo", rating=None,
+    v2 = ins("models", name=L("ツイストベース"), designer="", notes=L("ねじりを強くした版。"), nozzle="0.4mm", layer_height="0.2mm", infill="0%",
+             perimeters="1", material="PLA", supports=L("なし"), folder_name=fn, created_at=NOW - 1 * DAY, status="todo", rating=None,
              preview_color="#2A9D8F", parent_id=p, version_label="v2")
     ins("files", model_id=v2, file_name="twist_vase_v2.stl", kind="model", size=os.path.getsize(os.path.join(LIB, fn, "models", "twist_vase_v2.stl")), added_at=NOW - DAY)
-    for t in ["インテリア", "花瓶"]:
+    for t in L(["インテリア", "花瓶"]):
         ins("model_tags", model_id=v2, tag_id=tag_ids[t])
-    ins("collection_models", collection_id=col_ids["インテリア"], model_id=v2)
+    ins("collection_models", collection_id=col_ids[L("インテリア")], model_id=v2)
 
     # 重複の例: コースターを別名でもう一度取り込んだ
     fn = folder("hex coaster (copy)")
     os.makedirs(os.path.join(LIB, fn, "models"))
-    shutil.copy(os.path.join(LIB, folder("六角コースター"), "models", "coaster.stl"), os.path.join(LIB, fn, "models", "coaster.stl"))
+    shutil.copy(os.path.join(LIB, folder(L("六角コースター")), "models", "coaster.stl"), os.path.join(LIB, fn, "models", "coaster.stl"))
     dup = ins("models", name="hex coaster (copy)", folder_name=fn, created_at=NOW - 2 * DAY, status="todo", preview_color="#6D597A")
     ins("files", model_id=dup, file_name="coaster.stl", kind="model", size=os.path.getsize(os.path.join(LIB, fn, "models", "coaster.stl")), added_at=NOW - 2 * DAY)
 

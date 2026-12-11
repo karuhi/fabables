@@ -10,7 +10,7 @@ A Mac / Windows app that keeps your 3D printing models (STL / 3MF / OBJ / G-code
 
 I built it because the models I grabbed from Printables and MakerWorld kept piling up in my Downloads folder. It started as a personal tool, but if you have the same problem, I'd love for you to try it. If you like it, a ⭐ star would mean a lot.
 
-![The library. Models are listed with 3D thumbnails, and you can see at a glance which are printed or sliced and how long they take to print](docs/images/library.png)
+![The library. Models are listed with 3D thumbnails, and you can see at a glance which are printed or sliced and how long they take to print](docs/images/library.en.png)
 
 ## Features
 
@@ -22,7 +22,7 @@ I built it because the models I grabbed from Printables and MakerWorld kept pili
 
 | Model detail | Print ledger |
 |---|---|
-| ![Model detail. 3D preview, model files and G-code, status, rating, tags, collections](docs/images/detail.png) | ![Print ledger. Print history with success rate, total time, and filament used](docs/images/ledger.png) |
+| ![Model detail. 3D preview, model files and G-code, status, rating, tags, collections](docs/images/detail.en.png) | ![Print ledger. Print history with success rate, total time, and filament used](docs/images/ledger.en.png) |
 | Spin the 3D preview while checking files, G-code, tags, and recommended settings in one place | Record when, on which printer, and with how many grams of which filament you printed, failures included |
 
 More on each feature in [docs/features.md](docs/features.md) (Japanese).

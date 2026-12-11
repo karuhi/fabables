@@ -71,7 +71,12 @@ export const fmt = {
   },
   percent: (part: number, total: number) => (total > 0 ? `${Math.round((part / total) * 100)}%` : '—'),
   date: (ms: number) => new Date(ms).toLocaleDateString(locale(), { year: 'numeric', month: 'short', day: 'numeric' }),
-  dateTime: (ms: number) => new Date(ms).toLocaleString(locale(), { year: 'numeric', month: 'short', day: 'numeric', hour: '2-digit', minute: '2-digit' }),
+  // 日付と時刻を別々に書いてつなぐ（英語の "at" を入れず、表の列に収める）
+  dateTime: (ms: number) => {
+    const d = new Date(ms)
+    const date = d.toLocaleDateString(locale(), { year: 'numeric', month: 'short', day: 'numeric' })
+    return `${date} ${d.toLocaleTimeString(locale(), { hour: '2-digit', minute: '2-digit', hourCycle: 'h23' })}`
+  },
   mm: (v: number) => v.toLocaleString(locale(), { maximumFractionDigits: 1 }),
 }
 

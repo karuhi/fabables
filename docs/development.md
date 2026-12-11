@@ -99,7 +99,7 @@ README のスクショは、普段のデータではなくデモ用のライブ�
 python3 scripts/make-demo.py
 ```
 
-`build/demo` にライブラリと DB ができます。環境変数 `FABABLES_HOME` を指定して起動すると、ライブラリ・DB・キャッシュをすべてその下から読み書きし、`~/Fabables` と普段の DB には触れません。
+`build/demo` にライブラリと DB ができます。英語版 README（`README.en.md`）のスクショは `--en` を付けて作ったデータで撮ります。モデル名・タグ・コレクション・印刷メモなどが英語になり、ファイル名は `docs/images/*.en.png` です（アプリの言語は設定で English に切り替えます）。環境変数 `FABABLES_HOME` を指定して起動すると、ライブラリ・DB・キャッシュをすべてその下から読み書きし、`~/Fabables` と普段の DB には触れません。
 
 ```bash
 FABABLES_HOME="$PWD/build/demo" npm --prefix desktop run app
