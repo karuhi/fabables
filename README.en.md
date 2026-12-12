@@ -6,34 +6,39 @@
 
 English | [日本語](README.md)
 
-**Find the model you printed last time, along with its G-code and print history.** Fabables turns a folder of STL, 3MF and OBJ files into a visual library on your Mac or Windows PC.
+**Fabables keeps your STL, 3MF and G-code files together by model on Mac and Windows.**
+
+I kept downloading STLs I liked, then saving slicer projects and G-code in different folders. By the time I wanted to print something, I had to figure out which files went together.
+
+Now I can see what’s sliced or printed, check my ratings and pick a model that fits the time I have.
 
 [Website](https://karuhi.github.io/fabables/?lang=en) · [Download for Mac or Windows](#install) · [Preview a sample gear](docs/fabables-gear.stl) · [Share feedback](https://github.com/karuhi/fabables/issues/new?template=feedback.yml)
 
 Fabables follows your system language. Choose **Settings → Language** to switch between English and Japanese.
 
-![15-second demo — open a previous print and find its G-code](docs/images/demo.en.gif)
+![15-second demo — review model files, ratings and estimated print times](docs/images/demo.en.gif)
 
 ## Try it with a sample
 
 1. Open the [sample gear](docs/fabables-gear.stl) and click **Download raw file** on GitHub.
 2. Drop the STL onto the library grid. Fabables copies it into `~/Fabables` and leaves the original in place.
-3. Open the gear, rotate the preview, then choose **Share → Copy card image** (共有 → カード画像をコピー). Paste the image into a chat to show the model without sending the STL.
+3. Open the gear and give it a star rating. If you slice it, drop the G-code onto the gear’s detail view to keep both files together.
+4. Return to the library and check the estimated print time. Without G-code, Fabables estimates it from the model’s volume.
 
-What would you try next with your own files? [Tell us in one sentence](https://github.com/karuhi/fabables/issues/new?template=feedback.yml). If Fabables helps you find a print again, give it a ⭐ on GitHub.
+[Which files are hardest to keep organized?](https://github.com/karuhi/fabables/issues/new?template=feedback.yml)
 
 ## Features
 
-- **Library**: Keeps models together in `~/Fabables` and shows them as a grid, list, or detail view, with 3D previews and thumbnails
+- **Model files** — Browse local 3D thumbnails and open a model to see its files and G-code together.
+- **Choose your next print** — Filter by Not printed, Sliced or Printed, sort by rating and compare print times.
 - **Organize**: Tags (merging spelling variants, AI-assisted cleanup), nested collections, duplicate detection
 - **Import**: Drag and drop files, or paste a Printables / MakerWorld URL to pull in the model's info
-- **Print tracking**: G-code management, a print log, a ledger of printers and filaments, print-time estimates
+- **Print tracking**: Print logs, printers and filaments
 - **Quick Look on Mac**: 3MF thumbnails and previews right in Finder
 
-| Model detail | Print ledger |
+| Library | Model files |
 |---|---|
-| ![Model detail. 3D preview, model files and G-code, status, rating, tags, collections](docs/images/detail.en.png) | ![Print ledger. Print history with success rate, total time, and filament used](docs/images/ledger.en.png) |
-| Spin the 3D preview while checking files, G-code, tags, and recommended settings in one place | Record when, on which printer, and with how many grams of which filament you printed, failures included |
+| ![Print status, ratings and estimated times](docs/images/library.en.png) | ![STL and G-code alongside the 3D preview](docs/images/detail.en.png) |
 
 More on each feature in [docs/features.md](docs/features.md) (Japanese).
 

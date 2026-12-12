@@ -3,8 +3,8 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>Fabables — A local library for your 3D prints</title>
-  <meta name="description" content="Browse STL, 3MF and OBJ files by thumbnail. Find the G-code, filament and print time from your last print. Free and open source for macOS and Windows.">
+  <title>Fabables — 3D model and file manager for Mac and Windows</title>
+  <meta name="description" content="Organize STL, 3MF and G-code files by model. Compare print status, ratings and time estimates to pick your next print. Free and open source for macOS and Windows.">
   <meta property="og:image" content="https://karuhi.github.io/fabables/images/library.en.png">
   <link rel="icon" href="images/icon.png">
   <link rel="stylesheet" href="style.css">
@@ -12,7 +12,7 @@
     const lang = new URLSearchParams(location.search).get('lang') || navigator.language
     if (lang.startsWith('ja')) {
       document.documentElement.lang = 'ja'
-      document.title = 'Fabables — 3Dプリントのためのローカルライブラリ'
+      document.title = 'Fabables — 3Dプリント用モデルと関連ファイルの管理アプリ'
     }
   </script>
 </head>
@@ -26,10 +26,10 @@
     <section>
       <div>
         <small>STL &nbsp; / &nbsp; 3MF &nbsp; / &nbsp; OBJ &nbsp; / &nbsp; G-CODE</small>
-        <h1 lang="en">Find it.<br>Print it <em>again.</em></h1>
-        <h1 lang="ja">あのモデルを、<br><em>もう一度。</em></h1>
-        <p lang="en">Browse your models by thumbnail. Open a past print to find the exact G-code and filament you used. Your library lives on your computer.</p>
-        <p lang="ja">サムネイルからモデルを探して、印刷履歴から前回のG-Codeやフィラメントを確認。ライブラリは手元のMacやWindows PCに保存されます。</p>
+        <h1 lang="en">One model.<br><em>All its files.</em></h1>
+        <h1 lang="ja">モデルごとに、<br><em>ひとまとめ。</em></h1>
+        <p lang="en">Keep the STL you downloaded with the 3MF project and G-code you made in your slicer. See what’s sliced or printed, then compare ratings and estimated print times to pick your next print.</p>
+        <p lang="ja">ダウンロードしたSTLも、スライサーで作った3MFやG-Codeも、同じモデルにまとめて保存。スライス済み・印刷済みの表示や評価、予想印刷時間を見ながら、次に印刷するものを選べます。</p>
         <a class="cta" href="https://github.com/karuhi/fabables/releases/latest">
           <span lang="en">Download for Mac or Windows</span><span lang="ja">Mac・Windows 版をダウンロード</span> ↓
         </a>
@@ -55,7 +55,7 @@
       const file = playing ? 'demo' : 'library'
       screenImage.src = 'images/' + file + (ja ? '' : '.en') + (playing ? '.gif' : '.png')
       screenImage.alt = playing
-        ? (ja ? '印刷台帳からモデルとG-Codeを開く操作' : 'Opening a model and its G-code from the print log')
+        ? (ja ? '関連ファイルと評価を確認し、予想印刷時間から次のモデルを選ぶ' : 'Review model files and ratings, then pick the next print by estimated time')
         : (ja ? '3Dモデルの一覧' : '3D model library')
       button.textContent = playing
         ? (ja ? '■ デモを停止' : '■ Stop demo')

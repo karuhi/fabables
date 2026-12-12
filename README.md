@@ -6,32 +6,37 @@
 
 [English](README.en.md) | 日本語
 
-**前に印刷したモデルを、G-Code や印刷記録と一緒に見つけられます。** Fabables は、STL・3MF・OBJ などを 3D サムネイルで探せる Mac / Windows 用のローカルライブラリです。
+**Fabables は、STL・3MF・G-Code をモデルごとにまとめて管理できる Mac / Windows アプリです。**
+
+気に入った STL をダウンロードするたびに Downloads フォルダにファイルがたまり、スライスすると今度は 3MF や G-Code が別の場所に散らばる。どれがどのモデルのファイルか、あとから整理するのが面倒で Fabables を作りました。
+
+次に印刷するものを決めるときは、スライス済み・印刷済みの表示や星評価を見ながら、空き時間に収まるモデルを予想印刷時間で選べます。
 
 [公式サイト](https://karuhi.github.io/fabables/?lang=ja) · [ダウンロード](#インストール) · [サンプルの歯車を見る](docs/fabables-gear.stl) · [感想を送る](https://github.com/karuhi/fabables/issues/new?template=feedback.yml)
 
-![15秒の操作デモ。印刷台帳からモデルを開き、使ったG-Codeを確認](docs/images/demo.gif)
+![15秒の操作デモ。関連ファイルと評価を確認し、予想印刷時間から次のモデルを選ぶ](docs/images/demo.gif)
 
 ## サンプルで試す
 
 1. [歯車のサンプル](docs/fabables-gear.stl)を開き、GitHub の「Download raw file」で保存します。
 2. STL をライブラリの一覧にドロップします。元のファイルはそのままで、コピーが `~/Fabables` に入ります。
-3. 歯車を開いてプレビューを回してみましょう。「共有」→「カード画像をコピー」で、STL を渡さずにチャットに画像を貼れます。
+3. 歯車を開いて星を付けます。スライスしたら、歯車の詳細画面に G-Code をドロップすると、元の STL と一緒に管理できます。
+4. 一覧に戻って印刷時間を確認します。G-Code がない段階でも、モデルの体積からおおよその時間を予測します。
 
-自分のモデルなら次に何をしたいですか？ [一言でも感想を歓迎します](https://github.com/karuhi/fabables/issues/new?template=feedback.yml)。探していたモデルが見つかったら、GitHub で ⭐ Star してもらえるとうれしいです。
+[整理に困っているファイルや、使っているスライサーを教えてください。](https://github.com/karuhi/fabables/issues/new?template=feedback.yml)
 
 ## できること
 
-- **ライブラリ**: モデルを `~/Fabables` にまとめ、グリッド / リスト / 詳細で一覧する。3D プレビューとサムネイル付き
+- **モデルと関連ファイル** — サムネイルからモデルを開き、3D プレビューとファイル、G-Code をまとめて確認
+- **次に印刷するものを選ぶ** — 未印刷・スライス済み・印刷済みで絞り込み、評価順に並べて印刷時間を比較
 - **整理**: タグ（表記ゆれの統合、AI による整理）、入れ子のコレクション、重複の検出
 - **取り込み**: ファイルのドラッグ & ドロップ、Printables / MakerWorld の URL からモデル情報を取得
-- **印刷の記録**: G-Code の管理、印刷ログ、プリンター / フィラメントの台帳、印刷時間の見積もり
+- **印刷の記録**: 印刷ログ、プリンター / フィラメントの台帳
 - **Mac の Quick Look**: Finder で 3MF のサムネイルとプレビューを表示
 
-| モデル詳細 | 印刷台帳 |
+| ライブラリ | モデル詳細 |
 |---|---|
-| ![モデル詳細。3D プレビュー、モデルファイルと G-Code、ステータス・評価・タグ・コレクション](docs/images/detail.png) | ![印刷台帳。印刷の履歴と成功率、合計時間、フィラメント使用量](docs/images/ledger.png) |
-| 3D プレビューを回しながら、ファイル・G-Code・タグ・推奨設定をまとめて見る | いつ・どのプリンターで・どのフィラメントを何 g 使ったか、失敗も含めて残す |
+| ![ステータス・評価・予想印刷時間の一覧](docs/images/library.png) | ![3D プレビューと STL・G-Code](docs/images/detail.png) |
 
 機能の詳細は [docs/features.md](docs/features.md) にあります。
 
