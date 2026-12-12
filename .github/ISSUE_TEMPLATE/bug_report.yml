@@ -1,5 +1,5 @@
 name: バグ報告 / Bug report
-description: 思ったとおりに動かないところを教えてください
+description: 思ったとおりに動かないところを教えてください / Report unexpected behavior
 labels: ["bug"]
 body:
   - type: markdown
@@ -8,22 +8,22 @@ body:
   - type: textarea
     id: what
     attributes:
-      label: 何が起きたか
-      description: 期待した動きと、実際の動き
+      label: 何が起きたか / What happened?
+      description: 期待した動きと、実際の動き / Expected and actual behavior
     validations:
       required: true
   - type: textarea
     id: steps
     attributes:
-      label: 再現手順
+      label: 再現手順 / Steps to reproduce
       placeholder: |
-        1. STL を 1 つドラッグ & ドロップする
-        2. 詳細を開く
+        1. STL を 1 つドラッグ & ドロップする / Drop an STL
+        2. 詳細を開く / Open its details
         3. ...
   - type: input
     id: version
     attributes:
-      label: Fabables のバージョン
+      label: Fabables のバージョン / Fabables version
       placeholder: 0.1.0
   - type: dropdown
     id: os
@@ -31,13 +31,13 @@ body:
       label: OS
       options:
         - Mac（Apple Silicon）
-        - Mac（Intel、ソースからビルド）
+        - Mac（Intel、ソースからビルド / built from source）
         - Windows
-        - その他
+        - その他 / Other
     validations:
       required: true
   - type: textarea
     id: extra
     attributes:
-      label: スクリーンショット・ファイルなど
-      description: 再現に使ったモデルファイルを添付できる場合は、ライセンス上問題ないものだけにしてください
+      label: スクリーンショット・ファイルなど / Screenshots or files
+      description: 再現に使ったモデルファイルを添付できる場合は、ライセンス上問題ないものだけにしてください / Only attach files you have permission to share.

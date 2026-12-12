@@ -6,11 +6,21 @@
 
 English | [日本語](README.md)
 
-A Mac / Windows app that keeps your 3D printing models (STL / 3MF / OBJ / G-code and more) organized in one local folder.
+**Find the model you printed last time, along with its G-code and print history.** Fabables turns a folder of STL, 3MF and OBJ files into a visual library on your Mac or Windows PC.
 
-I built it because the models I grabbed from Printables and MakerWorld kept piling up in my Downloads folder. It started as a personal tool, but if you have the same problem, I'd love for you to try it. If you like it, a ⭐ star would mean a lot.
+[Website](https://karuhi.github.io/fabables/?lang=en) · [Download for Mac or Windows](#install) · [Preview a sample gear](docs/fabables-gear.stl) · [Share feedback](https://github.com/karuhi/fabables/issues/new?template=feedback.yml)
 
-![The library. Models are listed with 3D thumbnails, and you can see at a glance which are printed or sliced and how long they take to print](docs/images/library.en.png)
+The v0.1.0 release has a Japanese interface. To use the English interface shown below, [run from source](#run-from-source).
+
+![15-second demo — open a previous print and find its G-code](docs/images/demo.en.gif)
+
+## Try it with a sample
+
+1. Open the [sample gear](docs/fabables-gear.stl) and click **Download raw file** on GitHub.
+2. Drop the STL onto the library grid. Fabables copies it into `~/Fabables` and leaves the original in place.
+3. Open the gear, rotate the preview, then choose **Share → Copy card image** (共有 → カード画像をコピー). Paste the image into a chat to show the model without sending the STL.
+
+What would you try next with your own files? [Tell us in one sentence](https://github.com/karuhi/fabables/issues/new?template=feedback.yml). If Fabables helps you find a print again, give it a ⭐ on GitHub.
 
 ## Features
 

@@ -1,21 +1,21 @@
 name: 機能の提案 / Feature request
-description: あったらうれしい機能を教えてください
+description: あったらうれしい機能を教えてください / Suggest a feature
 labels: ["enhancement"]
 body:
   - type: textarea
     id: problem
     attributes:
-      label: 困っていること
-      description: どんな場面で、何がやりにくいか
+      label: 困っていること / What problem are you trying to solve?
+      description: どんな場面で、何がやりにくいか / What were you doing and what got in the way?
     validations:
       required: true
   - type: textarea
     id: idea
     attributes:
-      label: こうなったらいい
+      label: こうなったらいい / Suggested solution
   - type: checkboxes
     id: pr
     attributes:
-      label: 自分で実装してみたい
+      label: 自分で実装してみたい / Contributing
       options:
-        - label: PR を出してみたい
+        - label: PR を出してみたい / I would like to submit a PR

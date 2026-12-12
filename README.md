@@ -6,11 +6,19 @@
 
 [English](README.en.md) | 日本語
 
-3D プリント用のモデル（STL / 3MF / OBJ / G-Code など）を手元のフォルダにまとめて管理する Mac / Windows アプリです。
+**前に印刷したモデルを、G-Code や印刷記録と一緒に見つけられます。** Fabables は、STL・3MF・OBJ などを 3D サムネイルで探せる Mac / Windows 用のローカルライブラリです。
 
-Printables や MakerWorld から落としたモデルが Downloads に散らばっていく問題を解決するために作りました。もとは個人用のツールですが、同じ悩みを持つ人に使ってもらえたらうれしいです。気に入ったら ⭐ Star をお願いします。
+[公式サイト](https://karuhi.github.io/fabables/?lang=ja) · [ダウンロード](#インストール) · [サンプルの歯車を見る](docs/fabables-gear.stl) · [感想を送る](https://github.com/karuhi/fabables/issues/new?template=feedback.yml)
 
-![ライブラリ。モデルが 3D のサムネイル付きで並び、印刷済み・スライス済みのステータスと印刷時間が一目でわかる](docs/images/library.png)
+![15秒の操作デモ。印刷台帳からモデルを開き、使ったG-Codeを確認](docs/images/demo.gif)
+
+## サンプルで試す
+
+1. [歯車のサンプル](docs/fabables-gear.stl)を開き、GitHub の「Download raw file」で保存します。
+2. STL をライブラリの一覧にドロップします。元のファイルはそのままで、コピーが `~/Fabables` に入ります。
+3. 歯車を開いてプレビューを回してみましょう。「共有」→「カード画像をコピー」で、STL を渡さずにチャットに画像を貼れます。
+
+自分のモデルなら次に何をしたいですか？ [一言でも感想を歓迎します](https://github.com/karuhi/fabables/issues/new?template=feedback.yml)。探していたモデルが見つかったら、GitHub で ⭐ Star してもらえるとうれしいです。
 
 ## できること
 

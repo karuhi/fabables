@@ -1,0 +1,69 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Fabables — A local library for your 3D prints</title>
+  <meta name="description" content="Browse STL, 3MF and OBJ files by thumbnail. Find the G-code, filament and print time from your last print. Free and open source for macOS and Windows.">
+  <meta property="og:image" content="https://karuhi.github.io/fabables/images/library.en.png">
+  <link rel="icon" href="images/icon.png">
+  <link rel="stylesheet" href="style.css">
+  <script>
+    const lang = new URLSearchParams(location.search).get('lang') || navigator.language
+    if (lang.startsWith('ja')) {
+      document.documentElement.lang = 'ja'
+      document.title = 'Fabables — 3Dプリントのためのローカルライブラリ'
+    }
+  </script>
+</head>
+<body>
+  <header>
+    <strong><img src="images/icon.png" width="40" height="40" alt="">Fabables</strong>
+    <a lang="en" href="?lang=ja">日本語</a><a lang="ja" href="?lang=en">English</a>
+    <a href="https://github.com/karuhi/fabables">GitHub ↗</a>
+  </header>
+  <main>
+    <section>
+      <div>
+        <small>STL &nbsp; / &nbsp; 3MF &nbsp; / &nbsp; OBJ &nbsp; / &nbsp; G-CODE</small>
+        <h1 lang="en">Find it.<br>Print it <em>again.</em></h1>
+        <h1 lang="ja">あのモデルを、<br><em>もう一度。</em></h1>
+        <p lang="en">Browse your models by thumbnail. Open a past print to find the exact G-code and filament you used. Your library lives on your computer.</p>
+        <p lang="ja">サムネイルからモデルを探して、印刷履歴から前回のG-Codeやフィラメントを確認。ライブラリは手元のMacやWindows PCに保存されます。</p>
+        <a class="cta" href="https://github.com/karuhi/fabables/releases/latest">
+          <span lang="en">Download for Mac or Windows</span><span lang="ja">Mac・Windows 版をダウンロード</span> ↓
+        </a>
+        <aside lang="en">Free · Open source · <a href="https://github.com/karuhi/fabables/blob/main/README.en.md#install">Installation guide</a></aside>
+        <aside lang="ja">無料・オープンソース · <a href="https://github.com/karuhi/fabables#インストール">インストール方法</a></aside>
+      </div>
+      <figure>
+        <img id="screen" src="images/library.en.png" width="1320" height="860" alt="Fabables">
+        <button hidden type="button"></button>
+      </figure>
+    </section>
+    <footer>
+      <a href="fabables-gear.stl" download><span lang="en">Try a sample STL</span><span lang="ja">サンプルSTLで試す</span> ↓</a>
+      <a href="https://github.com/karuhi/fabables/issues/new?template=feedback.yml"><span lang="en">Share feedback</span><span lang="ja">感想を送る</span> ↗</a>
+      <a href="https://github.com/karuhi/fabables">☆ Star on GitHub</a>
+    </footer>
+  </main>
+  <script>
+    const ja = document.documentElement.lang === 'ja'
+    const screenImage = document.querySelector('#screen')
+    const button = document.querySelector('button')
+    function showDemo(playing) {
+      const file = playing ? 'demo' : 'library'
+      screenImage.src = 'images/' + file + (ja ? '' : '.en') + (playing ? '.gif' : '.png')
+      screenImage.alt = playing
+        ? (ja ? '印刷台帳からモデルとG-Codeを開く操作' : 'Opening a model and its G-code from the print log')
+        : (ja ? '3Dモデルの一覧' : '3D model library')
+      button.textContent = playing
+        ? (ja ? '■ デモを停止' : '■ Stop demo')
+        : (ja ? '▶ 操作デモを見る（15秒）' : '▶ Watch the 15-second demo')
+      button.onclick = () => showDemo(!playing)
+    }
+    showDemo(false)
+    button.hidden = false
+  </script>
+</body>
+</html>

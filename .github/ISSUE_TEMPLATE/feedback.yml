@@ -1,0 +1,13 @@
+name: 使ってみた感想 / Feedback
+description: 一言から歓迎です / Tell us how Fabables fits into your workflow.
+body:
+  - type: textarea
+    id: experience
+    attributes:
+      label: 試したことや感想 / What did you try? How did it go?
+      description: 公開されるので個人情報は含めないでください。 / This is public. Leave out personal information.
+      placeholder: |
+        歯車を取り込めたので、次はスライサーで開きたいです。
+        I imported the gear and wanted to open it in my slicer.
+    validations:
+      required: true
