@@ -39,6 +39,8 @@
 
 ## インストール
 
+表示言語はOSに合わせて自動で選ばれます。「設定」→「言語」で日本語・英語を切り替えられます。
+
 [Releases](https://github.com/karuhi/fabables/releases/latest) から入れられます。
 
 | OS | ファイル |
