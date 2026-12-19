@@ -62,20 +62,7 @@
     <figure class="showcase wrap" id="features">
       <div class="bed">
         <img id="screen" width="1320" height="860" alt="Fabables" fetchpriority="high">
-      </div>
-      <figcaption>
-        <div class="views" hidden>
-          <button type="button" data-view="library" aria-pressed="true">
-            <span lang="en">Library</span><span lang="ja">ライブラリ</span>
-          </button>
-          <button type="button" data-view="detail" aria-pressed="false">
-            <span lang="en">Model details</span><span lang="ja">モデル詳細</span>
-          </button>
-          <button type="button" data-view="ledger" aria-pressed="false">
-            <span lang="en">Print log</span><span lang="ja">印刷台帳</span>
-          </button>
-        </div>
-        <div aria-live="polite">
+        <div class="note" aria-live="polite">
           <p id="library">
             <span lang="en">Browse thumbnails, filter by print status and sort by rating.</span>
             <span lang="ja">サムネイルを見ながら、印刷状況で絞り込んだり、評価順に並べたりできます。</span>
@@ -89,14 +76,31 @@
             <span lang="ja">成功も失敗も記録に残して、印刷時間やフィラメントの残量を確認できます。</span>
           </p>
         </div>
+      </div>
+      <figcaption>
+        <div class="views" hidden>
+          <button type="button" data-view="library" aria-pressed="true">
+            <span lang="en">Library</span><span lang="ja">ライブラリ</span>
+          </button>
+          <button type="button" data-view="detail" aria-pressed="false">
+            <span lang="en">Model details</span><span lang="ja">モデル詳細</span>
+          </button>
+          <button type="button" data-view="ledger" aria-pressed="false">
+            <span lang="en">Print log</span><span lang="ja">印刷台帳</span>
+          </button>
+        </div>
       </figcaption>
     </figure>
 
     <section class="stories content">
-      <h2 lang="en">Less time searching.<br>More time printing.</h2>
-      <h2 lang="ja">ファイルを探す時間を、<br>プリントする時間に。</h2>
+      <h2 lang="en">Get lost in printing</h2>
+      <h2 lang="ja">プリントに没頭しよう</h2>
       <div class="examples">
         <article>
+          <h3 lang="en">No more mess</h3>
+          <h3 lang="ja">もう、散らからない</h3>
+          <p lang="en">Drop in the STL you downloaded. Add your slicer project, G-code and a photo of the finished print to the same model.</p>
+          <p lang="ja">ダウンロードしたSTLに、スライサーで作った3MFやG-Codeを追加。完成した作品の写真も一緒に残せます。</p>
           <div class="files illustration" aria-hidden="true">
             <img src="images/vase.webp" width="350" height="573" alt="">
             <div class="stack">
@@ -105,23 +109,32 @@
               <span><b>G</b>twist_vase_PLA.gcode</span>
             </div>
           </div>
-          <h3 lang="en">All the files for one model</h3>
-          <h3 lang="ja">関連ファイルは、モデルごとに。</h3>
-          <p lang="en">Drop in the STL you downloaded. Add your slicer project, G-code and a photo of the finished print to the same model.</p>
-          <p lang="ja">ダウンロードしたSTLに、スライサーで作った3MFやG-Codeを追加。完成した作品の写真も一緒に残せます。</p>
         </article>
         <article>
+          <h3 lang="en">What’s next to print?</h3>
+          <h3 lang="ja">今から何作る？</h3>
+          <p lang="en">Compare print times before picking a model. Even without G-code, Fabables estimates time and filament use from the model’s volume.</p>
+          <p lang="ja">印刷時間を見比べて、空き時間に合うモデルを選べます。スライス前でも、モデルの体積から印刷時間とフィラメント使用量を予測します。</p>
           <div class="estimates illustration" aria-hidden="true">
             <div><img src="images/nut.webp" width="554" height="512" alt=""><strong>18<small>m</small></strong></div>
             <div><img src="images/knot.webp" width="574" height="569" alt=""><strong>54<small>m</small></strong></div>
             <div><img src="images/vase.webp" width="350" height="573" alt=""><strong>2<small>h</small> 41<small>m</small></strong></div>
           </div>
-          <h3 lang="en">What fits in an hour?</h3>
-          <h3 lang="ja">あと1時間で、何を作る？</h3>
-          <p lang="en">Compare print times before picking a model. Even without G-code, Fabables estimates time and filament use from the model’s volume.</p>
-          <p lang="ja">印刷時間を見比べて、空き時間に合うモデルを選べます。スライス前でも、モデルの体積から印刷時間とフィラメント使用量を予測します。</p>
         </article>
       </div>
+      <aside class="more">
+        <span class="layers" aria-hidden="true"><i></i><i></i><i></i></span>
+        <p>
+          <strong lang="en">More features, layer by layer.</strong>
+          <strong lang="ja">機能は、これからも積み重ねていきます。</strong>
+          <span lang="en">More slicer integrations are on the way.</span>
+          <span lang="ja">対応するスライサーも、順次広げていく予定です。</span>
+        </p>
+        <nav>
+          <a href="https://github.com/karuhi/fabables/blob/main/docs/roadmap.md"><span lang="en">Roadmap</span><span lang="ja">ロードマップ</span> ↗</a>
+          <a href="https://github.com/karuhi/fabables/issues/new?template=feedback.yml"><span lang="en">Request a feature</span><span lang="ja">機能をリクエスト</span> ↗</a>
+        </nav>
+      </aside>
     </section>
 
     <section class="faq content" id="faq">
