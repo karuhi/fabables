@@ -3,67 +3,193 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>Fabables — 3D model and file manager for Mac and Windows</title>
-  <meta name="description" content="Organize STL, 3MF and G-code files by model. Compare print status, ratings and time estimates to pick your next print. Free and open source for macOS and Windows.">
+  <title>Fabables — A model library for 3D printing</title>
+  <meta name="description" content="Organize STL, 3MF and G-code files by model. Compare print times, track filament and keep a print history. Free and open source for macOS and Windows.">
   <meta property="og:image" content="https://karuhi.github.io/fabables/images/library.en.png">
   <link rel="icon" href="images/icon.png">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=LINE+Seed+JP:wght@400;700;800&display=swap">
   <link rel="stylesheet" href="style.css">
   <script>
     const lang = new URLSearchParams(location.search).get('lang') || navigator.language
-    if (lang.startsWith('ja')) {
+    const ja = lang.startsWith('ja')
+    if (ja) {
       document.documentElement.lang = 'ja'
-      document.title = 'Fabables — 3Dプリント用モデルと関連ファイルの管理アプリ'
+      document.title = 'Fabables — 3Dプリントのためのモデル管理アプリ'
+      document.querySelector('meta[name=description]').content =
+        'STL、3MF、G-Codeをモデルごとに整理。印刷時間の比較からフィラメントの管理、印刷の記録まで。MacとWindowsで使える無料のオープンソースアプリです。'
     }
   </script>
 </head>
-<body>
+<body id="top">
+  <svg width="0" height="0" class="symbols" aria-hidden="true">
+    <symbol id="download" viewBox="0 0 16 16">
+      <path d="M8 2v8m-3.5-3.5L8 10l3.5-3.5M3 13h10" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/>
+    </symbol>
+  </svg>
+
   <header>
-    <strong><img src="images/icon.png" width="40" height="40" alt="">Fabables</strong>
-    <a lang="en" href="?lang=ja">日本語</a><a lang="ja" href="?lang=en">English</a>
-    <a href="https://github.com/karuhi/fabables">GitHub ↗</a>
+    <a class="brand" href="#top"><img src="images/icon.png" width="38" height="38" alt="">Fabables</a>
+    <nav>
+      <a href="#features"><span lang="en">Features</span><span lang="ja">機能</span></a>
+      <a href="#faq">FAQ</a>
+      <a href="https://github.com/karuhi/fabables">Star on GitHub ↗</a>
+      <a class="language" lang="en" href="?lang=ja" hreflang="ja">日本語</a>
+      <a class="language" lang="ja" href="?lang=en" hreflang="en">English</a>
+    </nav>
   </header>
+
   <main>
-    <section>
-      <div>
-        <small>STL &nbsp; / &nbsp; 3MF &nbsp; / &nbsp; OBJ &nbsp; / &nbsp; G-CODE</small>
-        <h1 lang="en">One model.<br><em>All its files.</em></h1>
-        <h1 lang="ja">モデルごとに、<br><em>ひとまとめ。</em></h1>
-        <p lang="en">Keep the STL you downloaded with the 3MF project and G-code you made in your slicer. See what’s sliced or printed, then compare ratings and estimated print times to pick your next print.</p>
-        <p lang="ja">ダウンロードしたSTLも、スライサーで作った3MFやG-Codeも、同じモデルにまとめて保存。スライス済み・印刷済みの表示や評価、予想印刷時間を見ながら、次に印刷するものを選べます。</p>
-        <a class="cta" href="https://github.com/karuhi/fabables/releases/latest">
-          <span lang="en">Download for Mac or Windows</span><span lang="ja">Mac・Windows 版をダウンロード</span> ↓
+    <section class="hero">
+      <img class="print vase" src="images/vase.webp" width="350" height="573" alt="">
+      <img class="print nut" src="images/nut.webp" width="554" height="512" alt="">
+      <img class="print gear" src="images/gear.webp" width="571" height="532" alt="">
+      <img class="print knot" src="images/knot.webp" width="574" height="569" alt="">
+      <h1 lang="en">A model library<br>for 3D printing</h1>
+      <h1 lang="ja">3Dプリントのための<br>モデル管理アプリ</h1>
+      <p lang="en">Organize STL, 3MF and <span>G-code files by model.</span></p>
+      <p lang="ja">STLも、3MFも、G-Codeも。<span>モデルごとにひとまとめ。</span></p>
+      <div class="actions">
+        <a class="button" href="https://github.com/karuhi/fabables/releases/latest">
+          <svg aria-hidden="true"><use href="#download"/></svg>
+          <span lang="en">Download for free</span><span lang="ja">無料でダウンロード</span>
         </a>
-        <aside lang="en">Free · Open source · <a href="https://github.com/karuhi/fabables/blob/main/README.en.md#install">Installation guide</a></aside>
-        <aside lang="ja">無料・オープンソース · <a href="https://github.com/karuhi/fabables#インストール">インストール方法</a></aside>
       </div>
-      <figure>
-        <img id="screen" src="images/library.en.png" width="1320" height="860" alt="Fabables">
-        <button hidden type="button"></button>
-      </figure>
+      <small>macOS 14+ (Apple Silicon) <span>·</span> Windows 64-bit</small>
     </section>
-    <footer>
-      <a href="fabables-gear.stl" download><span lang="en">Try a sample STL</span><span lang="ja">サンプルSTLで試す</span> ↓</a>
-      <a href="https://github.com/karuhi/fabables/issues/new?template=feedback.yml"><span lang="en">Share feedback</span><span lang="ja">感想を送る</span> ↗</a>
-      <a href="https://github.com/karuhi/fabables">☆ Star on GitHub</a>
-    </footer>
+
+    <figure class="showcase wrap" id="features">
+      <div class="bed">
+        <img id="screen" width="1320" height="860" alt="Fabables" fetchpriority="high">
+      </div>
+      <figcaption>
+        <div class="views" hidden>
+          <button type="button" data-view="library" aria-pressed="true">
+            <span lang="en">Library</span><span lang="ja">ライブラリ</span>
+          </button>
+          <button type="button" data-view="detail" aria-pressed="false">
+            <span lang="en">Model details</span><span lang="ja">モデル詳細</span>
+          </button>
+          <button type="button" data-view="ledger" aria-pressed="false">
+            <span lang="en">Print log</span><span lang="ja">印刷台帳</span>
+          </button>
+        </div>
+        <div aria-live="polite">
+          <p id="library">
+            <span lang="en">Browse thumbnails, filter by print status and sort by rating.</span>
+            <span lang="ja">サムネイルを見ながら、印刷状況で絞り込んだり、評価順に並べたりできます。</span>
+          </p>
+          <p id="detail" hidden>
+            <span lang="en">Rotate the 3D preview, check the files and drag one straight into your slicer.</span>
+            <span lang="ja">3Dプレビューで形を確認したら、使いたいファイルをそのままスライサーへドラッグ。</span>
+          </p>
+          <p id="ledger" hidden>
+            <span lang="en">Log each print, including failures. Track print time and how much filament is left.</span>
+            <span lang="ja">成功も失敗も記録に残して、印刷時間やフィラメントの残量を確認できます。</span>
+          </p>
+        </div>
+      </figcaption>
+    </figure>
+
+    <section class="stories content">
+      <h2 lang="en">Less time searching.<br>More time printing.</h2>
+      <h2 lang="ja">ファイルを探す時間を、<br>プリントする時間に。</h2>
+      <div class="examples">
+        <article>
+          <div class="files illustration" aria-hidden="true">
+            <img src="images/vase.webp" width="350" height="573" alt="">
+            <div class="stack">
+              <span><b>STL</b>twist_vase.stl</span>
+              <span><b>3MF</b>twist_vase.3mf</span>
+              <span><b>G</b>twist_vase_PLA.gcode</span>
+            </div>
+          </div>
+          <h3 lang="en">All the files for one model</h3>
+          <h3 lang="ja">関連ファイルは、モデルごとに。</h3>
+          <p lang="en">Drop in the STL you downloaded. Add your slicer project, G-code and a photo of the finished print to the same model.</p>
+          <p lang="ja">ダウンロードしたSTLに、スライサーで作った3MFやG-Codeを追加。完成した作品の写真も一緒に残せます。</p>
+        </article>
+        <article>
+          <div class="estimates illustration" aria-hidden="true">
+            <div><img src="images/nut.webp" width="554" height="512" alt=""><strong>18<small>m</small></strong></div>
+            <div><img src="images/knot.webp" width="574" height="569" alt=""><strong>54<small>m</small></strong></div>
+            <div><img src="images/vase.webp" width="350" height="573" alt=""><strong>2<small>h</small> 41<small>m</small></strong></div>
+          </div>
+          <h3 lang="en">What fits in an hour?</h3>
+          <h3 lang="ja">あと1時間で、何を作る？</h3>
+          <p lang="en">Compare print times before picking a model. Even without G-code, Fabables estimates time and filament use from the model’s volume.</p>
+          <p lang="ja">印刷時間を見比べて、空き時間に合うモデルを選べます。スライス前でも、モデルの体積から印刷時間とフィラメント使用量を予測します。</p>
+        </article>
+      </div>
+    </section>
+
+    <section class="faq content" id="faq">
+      <h2 lang="en">Common questions</h2>
+      <h2 lang="ja">よくある質問</h2>
+      <div>
+        <details>
+          <summary><span lang="en">Is Fabables free?</span><span lang="ja">無料で使えますか？</span></summary>
+          <p lang="en">Yes. Fabables is free and open source under the MIT license.</p>
+          <p lang="ja">はい。無料で使える、MITライセンスのオープンソースアプリです。</p>
+        </details>
+        <details>
+          <summary><span lang="en">Where do my files go?</span><span lang="ja">ファイルはどこに保存されますか？</span></summary>
+          <p lang="en">Fabables copies imported files into folders in <code>~/Fabables</code> on your computer. Your originals stay where they are.</p>
+          <p lang="ja">取り込んだファイルはパソコン内の <code>~/Fabables</code> にコピーされます。元のファイルはそのまま残ります。</p>
+        </details>
+        <details>
+          <summary><span lang="en">Which computers are supported?</span><span lang="ja">対応しているOSは？</span></summary>
+          <p lang="en">Macs with Apple Silicon running macOS 14 or later, and 64-bit Windows PCs.</p>
+          <p lang="ja">Apple Silicon搭載のMac（macOS 14以降）と64ビット版のWindowsに対応しています。</p>
+        </details>
+        <details>
+          <summary><span lang="en">Why do I see a warning on first launch?</span><span lang="ja">初回起動時に警告が出るのはなぜですか？</span></summary>
+          <p lang="en">The builds are unsigned. See the <a href="https://github.com/karuhi/fabables/blob/main/README.en.md#install">installation guide</a> for steps for your system.</p>
+          <p lang="ja">開発者証明書で署名していないためです。OS別の手順は<a href="https://github.com/karuhi/fabables#インストール">インストール方法</a>をご覧ください。</p>
+        </details>
+      </div>
+    </section>
+
+    <section class="closing">
+      <img class="print knot" src="images/knot.webp" width="574" height="569" alt="">
+      <img class="print nut" src="images/nut.webp" width="554" height="512" alt="">
+      <img class="print gear" src="images/gear.webp" width="571" height="532" alt="">
+      <img class="print vase" src="images/vase.webp" width="350" height="573" alt="">
+      <h2 lang="en">Make room for your next print.</h2>
+      <h2 lang="ja">次のプリントも、<span>Fabables で。</span></h2>
+      <div class="actions">
+        <a class="button" href="https://github.com/karuhi/fabables/releases/latest">
+          <svg aria-hidden="true"><use href="#download"/></svg>
+          <span lang="en">Download for free</span><span lang="ja">無料でダウンロード</span>
+        </a>
+        <a class="guide" lang="en" href="https://github.com/karuhi/fabables/blob/main/README.en.md#install">Installation guide ↗</a>
+        <a class="guide" lang="ja" href="https://github.com/karuhi/fabables#インストール">インストール方法 ↗</a>
+      </div>
+    </section>
   </main>
+
+  <footer class="wrap">
+    <span>Made with <img src="images/heart.webp" width="19" height="17" alt="love"> and PLA by <a href="https://github.com/karuhi">karuhi</a></span>
+    <a href="https://github.com/karuhi/fabables/issues/new?template=feedback.yml"><span lang="en">Feedback</span><span lang="ja">フィードバック</span> ↗</a>
+  </footer>
+
   <script>
-    const ja = document.documentElement.lang === 'ja'
+    const suffix = ja ? '' : '.en'
     const screenImage = document.querySelector('#screen')
-    const button = document.querySelector('button')
-    function showDemo(playing) {
-      const file = playing ? 'demo' : 'library'
-      screenImage.src = 'images/' + file + (ja ? '' : '.en') + (playing ? '.gif' : '.png')
-      screenImage.alt = playing
-        ? (ja ? '関連ファイルと評価を確認し、予想印刷時間から次のモデルを選ぶ' : 'Review model files and ratings, then pick the next print by estimated time')
-        : (ja ? '3Dモデルの一覧' : '3D model library')
-      button.textContent = playing
-        ? (ja ? '■ デモを停止' : '■ Stop demo')
-        : (ja ? '▶ 操作デモを見る（15秒）' : '▶ Watch the 15-second demo')
-      button.onclick = () => showDemo(!playing)
+    const views = document.querySelector('.views')
+    function showView(selected) {
+      for (const button of views.children) {
+        const active = button === selected
+        button.setAttribute('aria-pressed', active)
+        document.getElementById(button.dataset.view).hidden = !active
+      }
+      screenImage.src = 'images/' + selected.dataset.view + suffix + '.png'
+      screenImage.alt = 'Fabables — ' + selected.innerText.trim()
     }
-    showDemo(false)
-    button.hidden = false
+    views.hidden = false
+    for (const button of views.children) button.onclick = () => showView(button)
+    showView(views.firstElementChild)
   </script>
 </body>
 </html>
