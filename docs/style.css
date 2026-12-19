@@ -24,7 +24,7 @@ p { color: var(--text); line-height: 1.85; text-wrap: pretty }
 h1, h2, h3 { font-weight: 800; letter-spacing: -.045em; text-wrap: balance }
 h2 { font-size: clamp(32px, 4vw, 50px); line-height: 1.25 }
 h2:lang(ja) { font-size: clamp(26px, 3.6vw, 42px); line-height: 1.42 }
-h3 { margin: 24px 0 8px; font-size: clamp(19px, 2vw, 23px); letter-spacing: -.03em }
+h3 { margin: 0 0 10px; font-size: clamp(19px, 2vw, 23px); letter-spacing: -.03em }
 .symbols { position: absolute }
 .wrap { width: min(90%, 1220px); margin-inline: auto }
 .content { width: min(86%, 1010px); margin: clamp(84px, 9vw, 130px) auto 0 }
@@ -84,47 +84,63 @@ h1:lang(ja) { font-size: clamp(36px, 4.6vw, 64px); line-height: 1.26 }
 .button:hover { background: #225345 }
 .button svg { width: 19px; height: 19px; fill: currentColor }
 
-.showcase { text-align: center }
+.showcase {
+  --plate: #d9eee4;
+  --plate-texture: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='200' height='200'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='1.3' numOctaves='3' seed='7' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 .08 0 0 0 0 .36 0 0 0 0 .3 0 0 0 1.1 -.55'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E") 0 0 / 200px;
+  text-align: center;
+}
+/* a textured PEI build plate; its tab at the bottom holds the view switcher */
 .bed {
-  background-color: #e0f3ea;
-  background-image:
-    linear-gradient(#fff5 1px, transparent 1px),
-    linear-gradient(90deg, #fff5 1px, transparent 1px),
-    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='240' height='240'%3E%3Cfilter id='n' x='0' y='0' width='100%25' height='100%25'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.9' numOctaves='2' seed='3' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 1 0 0 0 0 1 0 0 0 0 1 0 0 0 2.6 -1.1'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E"),
-    linear-gradient(125deg, #e4f4e6, #c9efe5 50%, #ddecfa);
-  background-size: 36px 36px, 36px 36px, 240px, cover;
-  background-position: center;
-  border-radius: 32px;
-  padding: 5% 9%;
+  background: var(--plate-texture), var(--plate);
+  border-radius: 18px;
+  padding: 4.2% 9% 2.6%;
+  box-shadow: inset 0 0 0 1px #ffffff90, 0 18px 40px -22px #1f5a4a40;
 }
 #screen {
   border-radius: 1.3% / 2%;
   box-shadow: 0 16px 38px #15322a30, 0 2px 6px #15322a1c;
 }
+.note p { margin: 2.2% auto 0; font-size: 14px; line-height: 1.6; color: #2f6657; text-wrap: balance }
 .views {
+  position: relative;
   display: inline-flex;
-  margin-top: 28px;
-  background: #f0f4f2;
-  border-radius: 32px;
-  padding: 5px;
+  margin-top: -2px;
+  padding: 6px 8px 8px;
+  background: var(--plate-texture), var(--plate);
+  border-radius: 0 0 18px 18px;
+  box-shadow: 0 14px 24px -16px #1f5a4a40;
 }
-.views button { padding: 10px 22px; font-size: 14px; font-weight: 700; border-radius: inherit; color: var(--text) }
+/* concave fillets where the tab meets the plate */
+.views::before, .views::after {
+  content: '';
+  position: absolute;
+  top: 2px;
+  width: 18px;
+  height: 18px;
+  background: radial-gradient(circle at var(--x) 100%, transparent 17.5px, var(--plate) 18px);
+}
+.views::before { right: 100%; --x: 0 }
+.views::after { left: 100%; --x: 100% }
+.views button { padding: 10px 22px; font-size: 14px; font-weight: 700; border-radius: 14px; color: #3d6f62 }
 .views button:hover { color: #127460 }
-.views [aria-pressed=true] { background: white; box-shadow: 0 2px 6px #132f2520; color: var(--ink) }
-figcaption p { margin: 15px auto 0; font-size: 15px }
+.views [aria-pressed=true] { background: white; box-shadow: 0 2px 6px #1a4a3d24; color: var(--ink) }
 
 .stories h2 { margin-bottom: 40px }
 .examples { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 32px }
+.examples article { display: flex; flex-direction: column; padding: 34px 34px 26px; border-radius: 24px; overflow: hidden }
+.examples article:first-child { background: #e3f4ec }
+.examples article:last-child { background: #efebfa }
+.examples p { color: #4a5d58 }
 .stories p, details p { font-size: 15px }
 .illustration {
   display: flex;
   align-items: center;
   justify-content: center;
-  aspect-ratio: 1.7;
-  border-radius: 24px;
+  aspect-ratio: 2.1;
+  margin: 18px -34px 0;
   container-type: inline-size;
 }
-.files { background: #e8f6f1; gap: 8% }
+.files { gap: 8% }
 .files img { width: 19%; transform: rotate(18deg); filter: drop-shadow(0 10px 8px #0e674428) }
 .stack { display: grid; gap: 2cqw }
 .stack span {
@@ -141,7 +157,7 @@ figcaption p { margin: 15px auto 0; font-size: 15px }
 .stack b { width: 7cqw; padding: 1cqw 0; border-radius: 1cqw; background: #dff4eb; color: #17816a; font-size: 2.3cqw; text-align: center }
 .stack span:nth-child(2) b { background: #ebe8ff; color: #7255b6 }
 .stack span:last-child b { background: #ffebd8; color: #ae5c26 }
-.estimates { gap: 3%; background: #f2effb }
+.estimates { gap: 3% }
 .estimates div {
   display: grid;
   justify-items: center;
@@ -151,11 +167,32 @@ figcaption p { margin: 15px auto 0; font-size: 15px }
   padding: 4cqw 0;
   background: white;
   border-radius: 3cqw;
-  box-shadow: 0 6px 18px #60418b16;
+  box-shadow: 0 10px 30px #60418b1f;
 }
 .estimates img { width: auto; height: 16cqw }
 .estimates strong { font-size: 4.8cqw; letter-spacing: -.04em }
 .estimates small { font-size: .7em }
+
+/* "more to come" strip under the cards */
+.more {
+  display: flex;
+  align-items: center;
+  gap: 20px;
+  margin-top: 20px;
+  padding: 22px 28px;
+  border: 1.5px dashed #c9d8d2;
+  border-radius: 24px;
+}
+.more p { flex: 1; font-size: 14px; line-height: 1.6 }
+.more strong { display: block; color: var(--ink); font-size: 16px }
+.more nav { gap: 22px }
+.more nav a { padding-block: 6px }
+/* three layers, the top one still printing */
+.layers { display: grid; gap: 3px; width: 34px; flex: none }
+.layers i { height: 7px; border-radius: 3px }
+.layers i:nth-child(1) { width: 55%; background: #c9b8f0 }
+.layers i:nth-child(2) { background: #f4c88c }
+.layers i:nth-child(3) { background: #8fd0bb }
 
 .faq { max-width: 780px }
 .faq h2 { font-size: clamp(24px, 2.9vw, 34px); margin-bottom: 20px }
@@ -199,10 +236,12 @@ footer a { display: inline-block; padding-block: 12px; font-weight: 700 }
   .hero .gear { animation-duration: 4.8s; animation-delay: -4s; --tilt: 8deg }
   .hero .nut { animation-duration: 3.1s; animation-delay: -2.6s; --tilt: -5deg }
   .hero .knot { animation-duration: 4.2s; animation-delay: -1s; --tilt: -4deg }
+  .layers i:nth-child(1) { animation: printing 2.4s ease-in-out infinite }
   @keyframes float {
     from { translate: 0 var(--lift); rotate: calc(-1 * var(--tilt, 2deg)) }
     to { translate: 0 calc(-1 * var(--lift)); rotate: var(--tilt, 2deg) }
   }
+  @keyframes printing { from { width: 0 } 70%, to { width: 100% } }
 }
 
 @media (max-width: 1000px) {
@@ -212,7 +251,6 @@ footer a { display: inline-block; padding-block: 12px; font-weight: 700 }
   .hero .gear { right: 8%; width: 12% }
   .hero .knot { right: 5% }
   .hero p span { display: block }
-  .bed { padding: 5%; border-radius: 24px }
   .content { width: 90% }
   .examples { gap: 24px }
 }
@@ -238,16 +276,18 @@ footer a { display: inline-block; padding-block: 12px; font-weight: 700 }
   .button { padding: 0 14px; font-size: 14px; min-height: 48px; gap: 6px }
   .button svg { width: 17px; height: 17px }
   .showcase { width: 94% }
-  .bed { border-radius: 16px; padding: 6% 4%; background-size: 22px 22px, 22px 22px, 240px, cover }
+  .bed { border-radius: 16px; padding: 5% 4% 3% }
   #screen { box-shadow: 0 6px 12px #15322a30 }
-  .views { margin-top: 20px; padding: 4px }
   .views button { font-size: 13px; padding: 10px 14px }
-  figcaption p { font-size: 14px; width: 90%; max-width: 27em }
+  .note p { font-size: 12px; margin-top: 3.5% }
   .content { width: min(88%, 500px) }
   .stories h2 { margin-bottom: 26px }
-  .examples { grid-template-columns: 1fr; gap: 42px }
-  .illustration { border-radius: 18px }
-  h3 { margin-top: 18px }
+  .examples { grid-template-columns: 1fr; gap: 24px }
+  .examples article { padding: 24px 22px 16px; border-radius: 18px }
+  .illustration { margin-inline: -22px }
+  .more { flex-wrap: wrap; padding: 20px; gap: 14px 16px; border-radius: 18px }
+  .more p { flex-basis: calc(100% - 50px) }
+  .more nav { flex-basis: 100%; padding-left: 50px }
   .stories p, details p { font-size: 14px }
   .faq h2 { margin-bottom: 10px }
   summary { font-size: 15px; padding: 18px 0 }
@@ -284,3 +324,4 @@ footer a { display: inline-block; padding-block: 12px; font-weight: 700 }
   .brand img { width: 24px }
   nav, .language { font-size: 11px }
 }
+
