@@ -4,12 +4,23 @@ Fabables は基本的にローカルで完結します。ネットワークに�
 
 | 連携先 | いつ通信するか | 実装 |
 |---|---|---|
-| Anthropic API | AI でタグを提案・整理したとき | `desktop/src-tauri/src/ai.rs` |
+| Anthropic API | AI でタグを提案・整理したとき（Mac で Apple Intelligence が使えるときは通信しない） | `desktop/src-tauri/src/ai.rs` |
 | Printables | モデルの URL から情報や画像を取り込んだとき | `desktop/src-tauri/src/sites.rs` |
 | MakerWorld | 同上 | `desktop/src-tauri/src/sites.rs` |
 | Google 検索 | 「モデルを探す」で検索したとき（既定のブラウザで開くだけ） | `desktop/src/features/Discover.tsx` |
 
 Flash Studio との連携はローカルのアプリを開くだけで、通信はしません。
+
+## Apple Intelligence（Mac）
+
+Mac で Apple Intelligence が使えるとき（macOS 26 以降・対応機種・システム設定でオン）は、タグの提案と整理をオンデバイスのモデル（FoundationModels）で行います。通信も API キーも要りません。使えないときは下の Anthropic API に切り替わります（キーがあれば）。Windows は常に Anthropic API です。
+
+Rust からは Swift のフレームワークを直接呼べないので、小さな補助プログラム `desktop/src-tauri/ai-helper/main.swift` をアプリに同梱しています。
+
+- ビルド: `build.rs` が Mac でだけ `swiftc` でビルドし、`binaries/fabables-ai-<target>` に置く。`tauri.macos.conf.json` の `externalBin` で `.app` の `Contents/MacOS/fabables-ai` に入る（開発時は `target/debug/` に置かれる）。
+- 呼び方: `ai.rs` の `apple::call()` が `fabables-ai <status|suggest|cleanup>` を起動し、標準入力に JSON を渡して標準出力の JSON を受け取る。
+- 提案は Claude と同じ指示文を使い、文脈が短い（約 4000 トークン）ので渡す量を減らす（メモ 600 文字、ファイル名 20 件、既存タグ 200 件）。
+- 整理は、オンデバイスのモデルが一度に全体を判断すると外れが多いので、候補を出す → 1 組ずつ向きを入れ替えて 2 回確かめる → 1 件だけのタグの品詞を聞く、と分けている。タグが多いと時間がかかる。
 
 ## Anthropic API
 
@@ -50,9 +61,9 @@ Flash Studio との連携はローカルのアプリを開くだけで、通信�
 
 アプリの「設定」→「AI（タグの提案・整理）」で入力したキーは 1 の資格情報ストアに保存します（`ai_set_key`）。空にして保存すると削除します。キーは DB やファイルには書きません。
 
-`ai_status` はキーがあるかどうかと、環境変数から読んでいるか（資格情報ストアに無く環境変数にある）を返します。環境変数を使っているときは、設定画面は入力欄の代わりにその旨を出します。
+`ai_status` は使えるかどうか、実際に使うもの（`provider`: `apple` / `claude`）、Mac で Apple Intelligence が使えない理由（`appleReason`）、環境変数から読んでいるか（資格情報ストアに無く環境変数にある）を返します。Apple Intelligence を使っているときは、設定画面はキーの入力欄を出しません（保存済みのキー（`keyStored`）の削除だけできます）。環境変数を使っているときは、設定画面は入力欄の代わりにその旨を出します。
 
-キーが無いときは、AI の機能のボタンの代わりに「設定で API キーを入れると使える」という案内を出します。
+どちらも使えないときは、AI の機能のボタンの代わりに「設定画面で AI を使えるようにすると使える」という案内を出します。
 
 キーは [Claude Console](https://platform.claude.com/settings/keys) で作れます（設定画面からもリンクしています）。API の利用料はキーの持ち主にかかります。
 

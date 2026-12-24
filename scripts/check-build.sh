@@ -10,7 +10,7 @@ cd "$(dirname "$0")/.."
 INPUT="$(cat 2>/dev/null || true)"
 case "$INPUT" in *'"stop_hook_active":true'* | *'"stop_hook_active": true'*) RETRY=1 ;; *) RETRY=0 ;; esac
 
-PATHS="desktop/src desktop/src-tauri/src desktop/src-tauri/Cargo.toml desktop/package.json QuickLook"
+PATHS="desktop/src desktop/src-tauri/src desktop/src-tauri/ai-helper desktop/src-tauri/build.rs desktop/src-tauri/Cargo.toml desktop/package.json QuickLook"
 STATE="$(
   {
     git rev-parse HEAD

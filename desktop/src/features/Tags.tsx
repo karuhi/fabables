@@ -1,9 +1,10 @@
 // タグ: 一覧（使用数で大きさを変える）、タグごとのモデル、表記ゆれの整理、AI での一括タグ付け。
-import { useEffect, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import {
-  Alert, Box, Button, Checkbox, Chip, CircularProgress, Dialog, DialogActions, DialogContent, DialogTitle, Divider, IconButton, InputAdornment, LinearProgress,
-  List, ListItem, Menu, MenuItem, Paper, Radio, Stack, TextField, ToggleButton, ToggleButtonGroup, Tooltip, Typography,
+  Alert, Box, Button, Checkbox, Chip, CircularProgress, Dialog, DialogActions, DialogContent, DialogTitle, Divider, FormControlLabel, IconButton, InputAdornment, LinearProgress,
+  List, ListItem, Menu, MenuItem, Paper, Stack, TextField, ToggleButton, ToggleButtonGroup, Tooltip, Typography,
 } from '@mui/material'
+import ArrowForward from '@mui/icons-material/ArrowForward'
 import AutoAwesomeOutlined from '@mui/icons-material/AutoAwesomeOutlined'
 import Check from '@mui/icons-material/Check'
 import CleaningServicesOutlined from '@mui/icons-material/CleaningServicesOutlined'
@@ -12,7 +13,7 @@ import EditOutlined from '@mui/icons-material/EditOutlined'
 import LocalOfferOutlined from '@mui/icons-material/LocalOfferOutlined'
 import SearchOutlined from '@mui/icons-material/SearchOutlined'
 import { useTranslation } from 'react-i18next'
-import { api, type Model, type Tag } from '../api'
+import { api, type CleanupProgress, type Model, type Tag } from '../api'
 import { useActions } from '../actions'
 import { byName, findTag, tagVariantGroups } from '../domain'
 import { EmptyState, ModelThumb, PageHeader } from '../components/ui'
@@ -109,6 +110,14 @@ export function TagView({ id }: { id: number }) {
 
 interface Proposal { key: string; tags: Tag[]; target: number; merge: Set<number>; from: 'rule' | 'ai' }
 
+/** まとめ先を変える。チェックは引き継ぎ、元のまとめ先は何かチェックしてあるときだけチェックする（AI の提案が勝手に選ばれないように）。 */
+function changeTarget(p: Proposal, target: number): Proposal {
+  const merge = new Set(p.merge)
+  if (merge.size) merge.add(p.target)
+  merge.delete(target)
+  return { ...p, target, merge }
+}
+
 export function TagCleanupDialog({ open, onClose }: { open: boolean; onClose: () => void }) {
   const { t } = useTranslation()
   const { lib, run } = useStore()
@@ -116,9 +125,13 @@ export function TagCleanupDialog({ open, onClose }: { open: boolean; onClose: ()
   const [vague, setVague] = useState<{ tag: Tag; on: boolean }[]>([])
   const [ai, setAI] = useState<'idle' | 'loading' | 'done' | 'unavailable'>('idle')
   const [error, setError] = useState<string | null>(null)
+  const [progress, setProgress] = useState<CleanupProgress | null>(null)
+  // 数分かかることがあるので、途中で閉じて開き直したら前の回の結果は捨てる
+  const session = useRef(0)
   const usage = (t: Tag) => lib.tagUsage(t.id)
 
   useEffect(() => {
+    session.current++
     if (!open) return
     setError(null)
     setVague([])
@@ -130,10 +143,14 @@ export function TagCleanupDialog({ open, onClose }: { open: boolean; onClose: ()
   }, [open])
 
   const askAI = async () => {
+    const current = session.current
+    const stale = () => session.current !== current
     setAI('loading')
     setError(null)
+    setProgress(null)
     try {
-      const r = await api.aiTagCleanup(lib.tagsByUsage.map((t) => ({ name: t.name, count: usage(t) })))
+      const r = await api.aiTagCleanup(lib.tagsByUsage.map((t) => ({ name: t.name, count: usage(t) })), (p) => { if (!stale()) setProgress(p) })
+      if (stale()) return
       const byName = new Map(lib.snap.tags.map((t) => [t.name, t]))
       setProposals((prev) => {
         const covered = new Set(prev.flatMap((p) => p.tags.map((t) => t.id)))
@@ -144,13 +161,15 @@ export function TagCleanupDialog({ open, onClose }: { open: boolean; onClose: ()
           if (tags.length < 2 || tags.every((t) => covered.has(t.id))) continue
           const target = byName.get(m.into) ?? [...tags].sort((a, b) => usage(b) - usage(a))[0]
           tags.forEach((t) => covered.add(t.id))
-          extra.push({ key: `ai-${tags.map((t) => t.id).join('-')}`, tags, target: target.id, merge: new Set(tags.filter((t) => t.id !== target.id).map((t) => t.id)), from: 'ai' })
+          // AI（特にオンデバイス）は外れることがあるので、最初はチェックせず本人に選んでもらう
+          extra.push({ key: `ai-${tags.map((t) => t.id).join('-')}`, tags, target: target.id, merge: new Set(), from: 'ai' })
         }
         return [...prev, ...extra]
       })
       setVague(r.vague.map((n) => byName.get(n)).filter((t): t is Tag => !!t).map((tag) => ({ tag, on: false })))
       setAI('done')
     } catch (e) {
+      if (stale()) return
       setError(String(e))
       setAI('idle')
     }
@@ -170,33 +189,17 @@ export function TagCleanupDialog({ open, onClose }: { open: boolean; onClose: ()
 
   return (
     <Dialog open={open} onClose={onClose} maxWidth="sm" fullWidth scroll="paper">
-      <DialogTitle>
-        {t('tags.cleanupTitle')}
-        <Typography variant="body2" color="text.secondary">{t('tags.cleanupHint')}</Typography>
-      </DialogTitle>
+      <DialogTitle>{t('tags.cleanupTitle')}</DialogTitle>
       <DialogContent dividers>
+        {ai === 'loading' && <CleanupProgressBar progress={progress} />}
         {proposals.length === 0 && ai !== 'loading' && (
           <Typography variant="body2" color="text.secondary" sx={{ py: 2 }}>{t('tags.noVariants')}</Typography>
         )}
         <Stack spacing={1.5}>
           {proposals.map((p) => (
-            <Paper key={p.key} variant="outlined" sx={{ p: 1.5, borderRadius: 2 }}>
-              <Stack direction="row" alignItems="center" sx={{ mb: 0.5 }}>
-                <Typography variant="caption" color="text.secondary" sx={{ flex: 1 }}>{t('tags.pickTarget')}</Typography>
-                {p.from === 'ai' && <Chip size="small" icon={<AutoAwesomeOutlined />} label={t('tags.aiSuggestion')} sx={{ height: 20, fontSize: 11 }} />}
-              </Stack>
-              {p.tags.map((tag) => (
-                <Stack key={tag.id} direction="row" alignItems="center">
-                  <Tooltip title={t('tags.makeTarget')}>
-                    <Radio size="small" checked={p.target === tag.id} onChange={() => update(p.key, (x) => ({ ...x, target: tag.id, merge: new Set(x.tags.filter((y) => y.id !== tag.id).map((y) => y.id)) }))} />
-                  </Tooltip>
-                  <Checkbox size="small" disabled={p.target === tag.id} checked={p.target !== tag.id && p.merge.has(tag.id)}
-                    onChange={(e) => update(p.key, (x) => { const m = new Set(x.merge); e.target.checked ? m.add(tag.id) : m.delete(tag.id); return { ...x, merge: m } })} />
-                  <Typography variant="body2" sx={{ flex: 1, fontWeight: p.target === tag.id ? 600 : 400 }}>{tag.name}</Typography>
-                  <Typography variant="caption" color="text.secondary">{t('tags.usage', { count: usage(tag) })}</Typography>
-                </Stack>
-              ))}
-            </Paper>
+            <MergeCard key={p.key} proposal={p} usage={usage}
+              onTarget={(id) => update(p.key, (x) => changeTarget(x, id))}
+              onToggle={(id, on) => update(p.key, (x) => { const m = new Set(x.merge); on ? m.add(id) : m.delete(id); return { ...x, merge: m } })} />
           ))}
           {vague.length > 0 && (
             <Paper variant="outlined" sx={{ p: 1.5, borderRadius: 2 }}>
@@ -216,16 +219,72 @@ export function TagCleanupDialog({ open, onClose }: { open: boolean; onClose: ()
         </Stack>
       </DialogContent>
       <DialogActions sx={{ px: 3 }}>
-        {ai !== 'unavailable' && ai !== 'done' && (
-          <Button startIcon={ai === 'loading' ? <CircularProgress size={14} /> : <AutoAwesomeOutlined />} disabled={ai === 'loading' || lib.snap.tags.length < 2} onClick={askAI}>
-            {ai === 'loading' ? t('tags.aiLooking') : t('tags.aiFindSimilar')}
-          </Button>
+        {ai === 'idle' && (
+          <Button startIcon={<AutoAwesomeOutlined />} disabled={lib.snap.tags.length < 2} onClick={askAI}>{t('tags.aiFindSimilar')}</Button>
         )}
         <Box sx={{ flex: 1 }} />
         <Button onClick={onClose}>{t('common.close')}</Button>
         <Button variant="contained" disabled={!merges.length && !deletes.length} onClick={apply}>{t('pageImport.apply')}</Button>
       </DialogActions>
     </Dialog>
+  )
+}
+
+/** 1 組の統合: 左の「まとめるタグ」のうちチェックしたものを、右の「まとめ先」に統合する。 */
+function MergeCard({ proposal: p, usage, onTarget, onToggle }: {
+  proposal: Proposal
+  usage: (t: Tag) => number
+  onTarget: (id: number) => void
+  onToggle: (id: number, on: boolean) => void
+}) {
+  const { t } = useTranslation()
+  const sources = p.tags.filter((tag) => tag.id !== p.target)
+  const label = (tag: Tag) => t('tags.nameWithUsage', { name: tag.name, usage: t('tags.usage', { count: usage(tag) }) })
+  return (
+    <Paper variant="outlined" sx={{ p: 1.5, borderRadius: 2 }}>
+      <Stack direction="row" alignItems="center" spacing={1.5}>
+        <Box sx={{ flex: 1, minWidth: 0 }}>
+          <Typography variant="caption" color="text.secondary">{t('tags.mergeFrom')}</Typography>
+          {sources.map((tag) => (
+            <FormControlLabel key={tag.id} sx={{ display: 'flex', mr: 0 }}
+              control={<Checkbox size="small" checked={p.merge.has(tag.id)} onChange={(e) => onToggle(tag.id, e.target.checked)} />}
+              label={<Typography variant="body2" noWrap>{label(tag)}</Typography>} />
+          ))}
+        </Box>
+        <ArrowForward fontSize="small" color="action" />
+        <Box sx={{ flex: 1, minWidth: 0 }}>
+          <Stack direction="row" alignItems="center" sx={{ mb: 0.5 }}>
+            <Typography variant="caption" color="text.secondary" sx={{ flex: 1 }}>{t('tags.mergeInto')}</Typography>
+            {p.from === 'ai' && <Chip size="small" icon={<AutoAwesomeOutlined />} label={t('tags.aiSuggestion')} sx={{ height: 20, fontSize: 11 }} />}
+          </Stack>
+          <TextField select size="small" fullWidth value={p.target} onChange={(e) => onTarget(Number(e.target.value))}>
+            {p.tags.map((tag) => <MenuItem key={tag.id} value={tag.id}>{label(tag)}</MenuItem>)}
+          </TextField>
+        </Box>
+      </Stack>
+    </Paper>
+  )
+}
+
+const PHASES = ['candidates', 'verify', 'vague'] as const
+
+/** AI のタグ整理の進み具合。Apple Intelligence は何十回も問い合わせるので段階と件数を見せる。進み具合が来ない（Claude）ときは流れるバーだけ。 */
+function CleanupProgressBar({ progress }: { progress: CleanupProgress | null }) {
+  const { t } = useTranslation()
+  const value = progress && progress.total > 0 ? (progress.done / progress.total) * 100 : null
+  return (
+    <Box sx={{ mb: 2 }}>
+      <Stack direction="row" alignItems="baseline" sx={{ mb: 0.75 }}>
+        <Typography variant="body2" sx={{ flex: 1 }}>
+          {progress
+            ? t('tags.aiStep', { step: PHASES.indexOf(progress.phase) + 1, total: PHASES.length, label: t(`tags.aiPhase.${progress.phase}`) })
+            : t('tags.aiLooking')}
+        </Typography>
+        {progress && progress.total > 0 && <Typography variant="caption" color="text.secondary">{progress.done} / {progress.total}</Typography>}
+      </Stack>
+      <LinearProgress variant={value === null ? 'indeterminate' : 'determinate'} value={value ?? 0} sx={{ borderRadius: 1 }} />
+      {progress && <Typography variant="caption" color="text.secondary" sx={{ display: 'block', mt: 0.75 }}>{t('tags.aiSlowHint')}</Typography>}
+    </Box>
   )
 }
 

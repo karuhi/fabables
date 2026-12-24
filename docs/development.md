@@ -8,7 +8,7 @@ Fabables をビルドして動かすまでの手順と、日々の開発で使�
 |---|---|---|
 | Node.js と npm | 画面（React + Vite）のビルド、Tauri CLI | Vite 6 が動く版（18 / 20 / 22 以降） |
 | Rust（rustup） | バックエンド（`desktop/src-tauri`） | 版は `desktop/src-tauri/rust-toolchain.toml` で `1.94.0` に固定。rustup が入っていれば、そのフォルダで初めて `cargo` を動かしたときに自動で入る。グローバルの toolchain は変えない |
-| Xcode Command Line Tools（Mac） | Quick Look 拡張のビルド（`swiftc`・`xcrun`・`codesign`）、`scripts/check-build.sh` の Swift 型検査 | `xcode-select --install`。Quick Look 拡張は macOS 14 以降向け |
+| Xcode Command Line Tools（Mac） | Quick Look 拡張と Apple Intelligence の補助プログラムのビルド（`swiftc`・`xcrun`・`codesign`）、`scripts/check-build.sh` の Swift 型検査 | `xcode-select --install`。Quick Look 拡張は macOS 14 以降向け。補助プログラムのビルドには macOS 26 以降の SDK（Xcode 26 以降）が要る |
 | Tauri 2 の前提ソフト | WebView とネイティブのビルド | Mac は Xcode CLT で足りる。Windows は Microsoft C++ Build Tools と WebView2（Windows 10/11 には通常入っている）。詳しくは Tauri の Prerequisites を参照 |
 
 ### Windows で開発するとき

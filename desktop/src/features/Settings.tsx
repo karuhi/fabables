@@ -1,4 +1,4 @@
-// 設定: 外観・言語、AI の API キー、ライブラリの場所。
+// 設定: 外観・言語、AI（Mac の Apple Intelligence / API キー）、ライブラリの場所。
 import { useEffect, useState } from 'react'
 import {
   Alert, Box, Button, Dialog, DialogActions, DialogContent, DialogTitle, Divider, FormControlLabel, IconButton, InputAdornment, Link,
@@ -8,7 +8,7 @@ import FolderOpenOutlined from '@mui/icons-material/FolderOpenOutlined'
 import Visibility from '@mui/icons-material/Visibility'
 import VisibilityOff from '@mui/icons-material/VisibilityOff'
 import { Trans, useTranslation } from 'react-i18next'
-import { api, type AppInfo } from '../api'
+import { api, type AiStatus, type AppInfo } from '../api'
 import { useActions } from '../actions'
 import { useStore } from '../store'
 import type { ThemePreference } from '../themeColors'
@@ -26,7 +26,7 @@ export function SettingsDialog({ open, onClose, themePreference, onThemePreferen
   const { run } = useStore()
   const actions = useActions()
   const [info, setInfo] = useState<AppInfo | null>(null)
-  const [ai, setAI] = useState<{ available: boolean; fromEnv: boolean } | null>(null)
+  const [ai, setAI] = useState<AiStatus | null>(null)
   const [key, setKey] = useState('')
   const [show, setShow] = useState(false)
 
@@ -70,22 +70,33 @@ export function SettingsDialog({ open, onClose, themePreference, onThemePreferen
           <Divider />
           <Box>
             <Typography variant="subtitle2" gutterBottom>{t('settings.ai')}</Typography>
-            <Typography variant="body2" color="text.secondary" sx={{ mb: 1.5 }}>
-              <Trans i18nKey="settings.aiDescription"
-                components={{ console: <Link component="button" variant="body2" onClick={() => actions.openUrl('https://platform.claude.com/settings/keys')} /> }} />
-            </Typography>
-            {ai?.fromEnv ? (
-              <Alert severity="info">{t('settings.keyFromEnv')}</Alert>
-            ) : (
-              <Stack direction="row" spacing={1} alignItems="flex-start">
-                <TextField size="small" fullWidth type={show ? 'text' : 'password'} value={key} onChange={(e) => setKey(e.target.value)}
-                  placeholder={ai?.available ? t('settings.keySavedPlaceholder') : 'sk-ant-…'} autoComplete="off"
-                  onKeyDown={(e) => e.key === 'Enter' && key.trim() && saveKey(key)}
-                  InputProps={{ endAdornment: <InputAdornment position="end"><IconButton size="small" onClick={() => setShow(!show)}>{show ? <VisibilityOff fontSize="small" /> : <Visibility fontSize="small" />}</IconButton></InputAdornment> }} />
-                <Button variant="contained" disabled={!key.trim()} onClick={() => saveKey(key)}>{t('common.save')}</Button>
-                {ai?.available && <Button color="error" onClick={() => saveKey('')}>{t('common.delete')}</Button>}
-              </Stack>
-            )}
+            {ai?.provider === 'apple' ? (<>
+              <Alert severity="success">{t('settings.appleOn')}</Alert>
+              {ai.keyStored && (
+                <Stack direction="row" alignItems="center" spacing={1} sx={{ mt: 1 }}>
+                  <Typography variant="body2" color="text.secondary" sx={{ flex: 1 }}>{t('settings.keyUnused')}</Typography>
+                  <Button color="error" size="small" onClick={() => saveKey('')}>{t('common.delete')}</Button>
+                </Stack>
+              )}
+            </>) : (<>
+              {ai?.appleReason && <Alert severity="info" sx={{ mb: 1.5 }}>{t(`settings.appleOff.${ai.appleReason}`)} {t('settings.appleFallback')}</Alert>}
+              <Typography variant="body2" color="text.secondary" sx={{ mb: 1.5 }}>
+                <Trans i18nKey="settings.aiDescription"
+                  components={{ console: <Link component="button" variant="body2" onClick={() => actions.openUrl('https://platform.claude.com/settings/keys')} /> }} />
+              </Typography>
+              {ai?.fromEnv ? (
+                <Alert severity="info">{t('settings.keyFromEnv')}</Alert>
+              ) : (
+                <Stack direction="row" spacing={1} alignItems="flex-start">
+                  <TextField size="small" fullWidth type={show ? 'text' : 'password'} value={key} onChange={(e) => setKey(e.target.value)}
+                    placeholder={ai?.provider === 'claude' ? t('settings.keySavedPlaceholder') : 'sk-ant-…'} autoComplete="off"
+                    onKeyDown={(e) => e.key === 'Enter' && key.trim() && saveKey(key)}
+                    InputProps={{ endAdornment: <InputAdornment position="end"><IconButton size="small" onClick={() => setShow(!show)}>{show ? <VisibilityOff fontSize="small" /> : <Visibility fontSize="small" />}</IconButton></InputAdornment> }} />
+                  <Button variant="contained" disabled={!key.trim()} onClick={() => saveKey(key)}>{t('common.save')}</Button>
+                  {ai?.provider === 'claude' && <Button color="error" onClick={() => saveKey('')}>{t('common.delete')}</Button>}
+                </Stack>
+              )}
+            </>)}
           </Box>
           <Divider />
           <Box>
