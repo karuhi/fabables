@@ -1,4 +1,5 @@
-// タグの提案と整理。Mac / Windows の両方で動くよう Claude API を使う。
+// タグの提案と整理。Mac で Apple Intelligence が使えるならそれ（オンデバイス、キー不要）、
+// 使えなければ Claude API を使う（Windows は常に Claude API）。
 // キーは OS のキーチェーン（macOS Keychain / Windows 資格情報マネージャー）に保存し、DB やファイルには書かない。
 use crate::db::{OrStr, R};
 use serde::{Deserialize, Serialize};
@@ -21,12 +22,95 @@ fn api_key() -> Option<String> {
 pub struct AiStatus {
     available: bool,
     from_env: bool,
+    /// 資格情報ストアにキーがあるか（Apple Intelligence を使っていても、設定画面から消せるようにする）。
+    key_stored: bool,
+    /// 実際に使うもの。"apple" / "claude"、どちらも使えなければ None。
+    provider: Option<&'static str>,
+    /// Mac で Apple Intelligence が使えない理由（notEnabled など）。Mac 以外では None。
+    apple_reason: Option<String>,
 }
 
 #[tauri::command]
-pub fn ai_status() -> AiStatus {
+pub async fn ai_status() -> AiStatus {
     let stored = entry().ok().and_then(|e| e.get_password().ok()).is_some_and(|k| !k.is_empty());
-    AiStatus { available: api_key().is_some(), from_env: !stored && api_key().is_some() }
+    let has_key = api_key().is_some();
+    let apple = apple::status().await;
+    let provider = match (&apple, has_key) {
+        (Some(Ok(())), _) => Some("apple"),
+        (_, true) => Some("claude"),
+        _ => None,
+    };
+    AiStatus { available: provider.is_some(), from_env: !stored && has_key, key_stored: stored, provider, apple_reason: apple.and_then(|r| r.err()) }
+}
+
+/// Mac に同梱した補助プログラム（ai-helper/main.swift）経由で Apple Intelligence を呼ぶ。
+mod apple {
+    use crate::db::R;
+    use serde_json::Value;
+
+    /// Mac 以外では None。Mac では使えれば Ok、使えなければその理由。
+    pub async fn status() -> Option<Result<(), String>> {
+        if !cfg!(target_os = "macos") {
+            return None;
+        }
+        Some(match call("status", Value::Null, |_| {}).await {
+            Ok(v) if v["available"] == true => Ok(()),
+            Ok(v) => Err(v["reason"].as_str().unwrap_or("other").to_string()),
+            Err(_) => Err("other".into()),
+        })
+    }
+
+    pub async fn available() -> bool {
+        matches!(status().await, Some(Ok(())))
+    }
+
+    /// on_progress は補助プログラムが標準エラーに出す進み具合（1 行 1 JSON）を受け取る。
+    pub async fn call(command: &'static str, input: Value, on_progress: impl Fn(Value) + Send + 'static) -> R<Value> {
+        tokio::task::spawn_blocking(move || call_blocking(command, &input, on_progress)).await.map_err(|e| e.to_string())?
+    }
+
+    fn call_blocking(command: &str, input: &Value, on_progress: impl Fn(Value)) -> R<Value> {
+        use std::io::{BufRead, Read, Write};
+        use std::process::{Command, Stdio};
+        // tauri が externalBin を本体の実行ファイルと同じフォルダに置く（開発時も .app でも）
+        let exe = std::env::current_exe().map_err(|e| e.to_string())?;
+        let helper = exe.with_file_name("fabables-ai");
+        let mut child = Command::new(helper)
+            .arg(command)
+            .stdin(Stdio::piped())
+            .stdout(Stdio::piped())
+            .stderr(Stdio::piped())
+            .spawn()
+            .map_err(|e| err!("ai.appleFailed", detail = e))?;
+        // status のように入力を読まずに終わることもあるので、書き込みの失敗は無視して出力で判断する
+        let _ = child.stdin.take().unwrap().write_all(input.to_string().as_bytes());
+        // 結果（標準出力）は別スレッドで読み、こちらでは進み具合（標準エラー）を読む
+        let mut stdout = child.stdout.take().unwrap();
+        let reader = std::thread::spawn(move || {
+            let mut buf = Vec::new();
+            let _ = stdout.read_to_end(&mut buf);
+            buf
+        });
+        for line in std::io::BufReader::new(child.stderr.take().unwrap()).lines().map_while(Result::ok) {
+            if let Ok(p) = serde_json::from_str::<Value>(&line) {
+                on_progress(p);
+            }
+        }
+        let _ = child.wait();
+        let out = reader.join().map_err(|_| "ai-helper".to_string())?;
+        let v: Value = serde_json::from_slice(&out).map_err(|_| err!("ai.badJson"))?;
+        if let Some(e) = v.get("error") {
+            let detail = e["detail"].as_str().unwrap_or("");
+            return Err(match e["code"].as_str().unwrap_or("") {
+                "guardrail" => err!("ai.appleGuardrail"),
+                "contextTooLong" => err!("ai.appleTooLong"),
+                "unsupportedLanguage" => err!("ai.appleLanguage"),
+                "unavailable" => err!("ai.appleUnavailable"),
+                _ => err!("ai.appleFailed", detail = detail),
+            });
+        }
+        Ok(v)
+    }
 }
 
 /// 空文字なら削除。
@@ -115,7 +199,33 @@ const SUGGEST_SYSTEM: &str = "あなたは3Dプリント用モデルのライブ
 /// 3〜6 個のタグ候補。既存語彙との突き合わせ（表記の寄せ）は画面側で行う。
 #[tauri::command]
 pub async fn ai_suggest_tags(input: TagInput) -> R<Vec<String>> {
-    let notes: String = input.notes.chars().take(1500).collect();
+    let tags = if apple::available().await {
+        // オンデバイスのモデルは文脈が短い（約 4000 トークン）ので、渡す量を減らす
+        let prompt = suggest_prompt(&input, 600, 20, 200);
+        let v = apple::call("suggest", json!({ "instructions": SUGGEST_SYSTEM, "prompt": prompt }), |_| {}).await?;
+        strings(&v["tags"])
+    } else {
+        let schema = json!({
+            "type": "object",
+            "properties": { "tags": { "type": "array", "items": { "type": "string" } } },
+            "required": ["tags"],
+            "additionalProperties": false
+        });
+        let v = ask(SUGGEST_SYSTEM, suggest_prompt(&input, 1500, 30, 400), schema).await?;
+        strings(&v["tags"])
+    };
+    Ok(clean_suggestions(tags, &input.existing_tags))
+}
+
+/// 指示しても混ざることがある、すでに付いているタグ・重複・全モデルに当てはまる語を除く。
+fn clean_suggestions(tags: Vec<String>, existing: &[String]) -> Vec<String> {
+    const GENERIC: [&str; 5] = ["3Dプリント", "3Dプリンター", "3Dモデル", "モデル", "模型"];
+    let mut seen: std::collections::HashSet<String> = existing.iter().cloned().collect();
+    tags.into_iter().filter(|t| t.chars().count() <= 20 && !GENERIC.contains(&t.as_str()) && seen.insert(t.clone())).take(6).collect()
+}
+
+fn suggest_prompt(input: &TagInput, notes_max: usize, files_max: usize, vocab_max: usize) -> String {
+    let notes: String = input.notes.chars().take(notes_max).collect();
     let mut lines = vec![format!("モデル名: {}", input.name)];
     if !input.designer.is_empty() {
         lines.push(format!("作者: {}", input.designer));
@@ -124,7 +234,7 @@ pub async fn ai_suggest_tags(input: TagInput) -> R<Vec<String>> {
         lines.push(format!("推奨素材: {}", input.material));
     }
     if !input.file_names.is_empty() {
-        lines.push(format!("ファイル: {}", input.file_names.iter().take(30).cloned().collect::<Vec<_>>().join(", ")));
+        lines.push(format!("ファイル: {}", input.file_names.iter().take(files_max).cloned().collect::<Vec<_>>().join(", ")));
     }
     if !notes.is_empty() {
         lines.push(format!("メモ:\n{notes}"));
@@ -135,16 +245,9 @@ pub async fn ai_suggest_tags(input: TagInput) -> R<Vec<String>> {
     lines.push(if input.vocabulary.is_empty() {
         "既存のタグ一覧: （まだありません）".into()
     } else {
-        format!("既存のタグ一覧: {}", input.vocabulary.iter().take(400).cloned().collect::<Vec<_>>().join(", "))
+        format!("既存のタグ一覧: {}", input.vocabulary.iter().take(vocab_max).cloned().collect::<Vec<_>>().join(", "))
     });
-    let schema = json!({
-        "type": "object",
-        "properties": { "tags": { "type": "array", "items": { "type": "string" } } },
-        "required": ["tags"],
-        "additionalProperties": false
-    });
-    let v = ask(SUGGEST_SYSTEM, lines.join("\n"), schema).await?;
-    Ok(strings(&v["tags"]).into_iter().filter(|t| t.chars().count() <= 20).take(6).collect())
+    lines.join("\n")
 }
 
 // ---------- タグ整理 ----------
@@ -174,12 +277,28 @@ const CLEANUP_SYSTEM: &str = "3Dプリント用モデルライブラリのタグ
 2. vague: 物の種類や用途を表さず、それだけでは分類の役に立たない形容詞的な語（cool, small, nice など）。名詞としても使う語（stand など）は含めない。\n\
 ほとんどのタグはどちらにも入らないのが普通です。自信がないものは出さないでください。表記は一覧のとおりに書いてください。";
 
+/// on_progress: Apple Intelligence のときだけ、{"phase", "done", "total"} を順に送る（Claude は 1 回で返るので送らない）。
 #[tauri::command]
-pub async fn ai_tag_cleanup(tags: Vec<TagCount>) -> R<Cleanup> {
+pub async fn ai_tag_cleanup(tags: Vec<TagCount>, on_progress: tauri::ipc::Channel<Value>) -> R<Cleanup> {
     if tags.len() < 2 {
         return Ok(Cleanup { merges: vec![], vague: vec![] });
     }
     let names: std::collections::HashSet<&str> = tags.iter().map(|t| t.name.as_str()).collect();
+    if apple::available().await {
+        let v = apple::call("cleanup", json!({ "tags": tags.iter().map(|t| json!({ "name": t.name, "count": t.count })).collect::<Vec<_>>() }), move |p| {
+            let _ = on_progress.send(p);
+        })
+        .await?;
+        let pairs: Vec<(String, String)> = v["pairs"]
+            .as_array()
+            .into_iter()
+            .flatten()
+            .filter_map(|p| Some((p[0].as_str()?.to_string(), p[1].as_str()?.to_string())))
+            .filter(|(a, b)| names.contains(a.as_str()) && names.contains(b.as_str()))
+            .collect();
+        let vague = strings(&v["vague"]).into_iter().filter(|t| names.contains(t.as_str())).collect();
+        return Ok(Cleanup { merges: group_pairs(&tags, &pairs), vague });
+    }
     let list = tags.iter().map(|t| format!("{} ({})", t.name, t.count)).collect::<Vec<_>>().join(", ");
     let schema = json!({
         "type": "object",
@@ -213,4 +332,69 @@ pub async fn ai_tag_cleanup(tags: Vec<TagCount>) -> R<Cleanup> {
         .collect();
     let vague = strings(&v["vague"]).into_iter().filter(|t| names.contains(t.as_str())).collect();
     Ok(Cleanup { merges, vague })
+}
+
+/// 「同じ」と判定された組をつないでグループにする。まとめ先は使っているモデルが多い方、同数なら短い方。
+fn group_pairs(tags: &[TagCount], pairs: &[(String, String)]) -> Vec<MergeGroup> {
+    use std::collections::HashMap;
+    let mut parent: HashMap<&str, &str> = HashMap::new();
+    fn root<'a>(parent: &HashMap<&'a str, &'a str>, mut x: &'a str) -> &'a str {
+        while let Some(&p) = parent.get(x) {
+            if p == x {
+                break;
+            }
+            x = p;
+        }
+        x
+    }
+    for (a, b) in pairs {
+        let (ra, rb) = (root(&parent, a), root(&parent, b));
+        if ra != rb {
+            parent.insert(rb, ra);
+        }
+        parent.entry(ra).or_insert(ra);
+    }
+    let count: HashMap<&str, usize> = tags.iter().map(|t| (t.name.as_str(), t.count)).collect();
+    let mut groups: HashMap<&str, Vec<String>> = HashMap::new();
+    for t in tags {
+        if parent.contains_key(t.name.as_str()) {
+            groups.entry(root(&parent, &t.name)).or_default().push(t.name.clone());
+        }
+    }
+    let mut out: Vec<MergeGroup> = groups
+        .into_values()
+        .filter(|g| g.len() >= 2)
+        .map(|g| {
+            let into = g.iter().max_by(|a, b| count[a.as_str()].cmp(&count[b.as_str()]).then(b.chars().count().cmp(&a.chars().count()))).unwrap().clone();
+            MergeGroup { tags: g, into }
+        })
+        .collect();
+    out.sort_by(|a, b| a.into.cmp(&b.into));
+    out
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    fn tc(name: &str, count: usize) -> TagCount {
+        TagCount { name: name.into(), count }
+    }
+
+    #[test]
+    fn drops_duplicate_existing_and_generic_suggestions() {
+        let tags = ["模型", "装飾", "3Dプリント", "装飾", "収納", "おもちゃ"].map(String::from).to_vec();
+        assert_eq!(clean_suggestions(tags, &["収納".to_string()]), ["装飾", "おもちゃ"]);
+    }
+
+    #[test]
+    fn groups_chained_pairs_into_most_used() {
+        let tags = vec![tc("toy", 5), tc("おもちゃ", 2), tc("toys", 1), tc("keyring", 1), tc("keychain", 3), tc("gear", 4)];
+        let pairs = vec![("おもちゃ".to_string(), "toys".to_string()), ("toy".to_string(), "おもちゃ".to_string()), ("keyring".to_string(), "keychain".to_string())];
+        let g = group_pairs(&tags, &pairs);
+        assert_eq!(g.len(), 2);
+        assert_eq!(g[0].into, "keychain");
+        assert_eq!(g[1].into, "toy");
+        assert_eq!(g[1].tags.len(), 3);
+    }
 }

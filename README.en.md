@@ -102,7 +102,7 @@ Build details are in [docs/development.md](docs/development.md), and the archite
 - It fetches a single model's info and one cover image only when you paste that model's URL. It doesn't crawl or bulk-fetch, and it never downloads model files. "Find models" just opens a Google search in your default browser.
 - Fetching relies on undocumented APIs, so it may stop working without notice.
 - Follow each site's terms of service and each model's license. The fetched info and images belong to their creators and the sites; please don't redistribute them.
-- AI tag cleanup requires an Anthropic API key.
+- AI tag suggestions and cleanup work without an API key on Macs with Apple Intelligence (macOS 26 or later). Otherwise they require an Anthropic API key.
 
 Details in [docs/integrations.md](docs/integrations.md) (Japanese).
 

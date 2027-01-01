@@ -1,5 +1,5 @@
 // Rust 側（src-tauri/src/lib.rs）のコマンドの型付き呼び出し口。画面からはここ以外で invoke しない。
-import { convertFileSrc, invoke as rawInvoke, type InvokeArgs, type InvokeOptions } from '@tauri-apps/api/core'
+import { Channel, convertFileSrc, invoke as rawInvoke, type InvokeArgs, type InvokeOptions } from '@tauri-apps/api/core'
 import { errorText } from './i18n'
 
 /** 失敗は画面の言語の文（string）にして投げる。 */
@@ -114,6 +114,20 @@ interface RecordInput {
   succeeded: boolean
   note: string
 }
+/** タグ整理の進み具合。candidates（候補探し）→ verify（同じものか確認）→ vague（曖昧なタグ探し） */
+export interface CleanupProgress { phase: 'candidates' | 'verify' | 'vague'; done: number; total: number }
+
+export type AppleReason = 'deviceNotEligible' | 'notEnabled' | 'notReady' | 'osTooOld' | 'other'
+export interface AiStatus {
+  available: boolean
+  fromEnv: boolean
+  /** OS の資格情報ストアにキーを保存しているか */
+  keyStored: boolean
+  provider: 'apple' | 'claude' | null
+  /** Mac で Apple Intelligence が使えない理由。Mac 以外は null */
+  appleReason: AppleReason | null
+}
+
 interface TagAIInput {
   name: string
   designer: string
@@ -184,8 +198,13 @@ export const api = {
 
   appInfo: () => invoke<AppInfo>('app_info'),
 
-  aiStatus: () => invoke<{ available: boolean; fromEnv: boolean }>('ai_status'),
+  aiStatus: () => invoke<AiStatus>('ai_status'),
   aiSetKey: (key: string) => invoke<void>('ai_set_key', { key }),
   aiSuggestTags: (input: TagAIInput) => invoke<string[]>('ai_suggest_tags', { input }),
-  aiTagCleanup: (tags: { name: string; count: number }[]) => invoke<Cleanup>('ai_tag_cleanup', { tags }),
+  /** onProgress は Mac の Apple Intelligence のときだけ呼ばれる（Claude は 1 回で返る） */
+  aiTagCleanup: (tags: { name: string; count: number }[], onProgress?: (p: CleanupProgress) => void) => {
+    const channel = new Channel<CleanupProgress>()
+    if (onProgress) channel.onmessage = onProgress
+    return invoke<Cleanup>('ai_tag_cleanup', { tags, onProgress: channel })
+  },
 }

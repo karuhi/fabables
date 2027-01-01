@@ -27,6 +27,7 @@ flowchart LR
   TO --> CACHE[(キャッシュ<br/>サムネイル)]
   SI --> EXT1[Printables / MakerWorld]
   AI --> EXT2[Anthropic API]
+  AI -- Mac --> HELPER[ai-helper/<br/>Apple Intelligence]
   TO --> FSU[Flash Studio]
   QL[QuickLook/<br/>Swift 拡張] -. 3MF を読む .-> FS
 ```
@@ -35,6 +36,7 @@ flowchart LR
 |---|---|
 | `desktop/src/` | 画面（React 18 + MUI 6 + three.js） |
 | `desktop/src-tauri/src/` | Rust のバックエンド |
+| `desktop/src-tauri/ai-helper/` | Apple Intelligence を呼ぶ補助プログラムの Swift ソース（Mac だけ。`tauri.macos.conf.json` で同梱） |
 | `desktop/src-tauri/tauri.conf.json` | ウィンドウ、asset プロトコルの範囲、バンドルの設定 |
 | `desktop/src-tauri/capabilities/default.json` | 画面に許す Tauri の権限（`core:default`・`dialog:default`・`drag:default`） |
 | `desktop/src-tauri/Info.plist` | アプリの Info.plist に混ぜる 3MF の型宣言（`org.3mfconsortium.3mf`）。Quick Look 拡張が 3MF を受け取るために要る |
@@ -139,7 +141,7 @@ DB が正で、画面側に二重の状態は持ちません。表示の好み�
 | `mesh.rs` | STL（バイナリ / ASCII）・OBJ・PLY・3MF を三角形の列にする。体積・寸法の計算と、画面へ渡すバイナリ形式への変換 |
 | `tools.rs` | 重い処理の寄せ集め。重複検出（SHA-256）、ZIP 書き出し、画像サムネイル、3D サムネイルの保存先、Flash Studio 連携 |
 | `sites.rs` | Printables（GraphQL）と MakerWorld（公開 API）からのモデル情報の取得、画像のダウンロード |
-| `ai.rs` | Anthropic API でのタグ提案とタグ整理、API キーの保存 |
+| `ai.rs` | Apple Intelligence（Mac）か Anthropic API でのタグ提案とタグ整理、API キーの保存 |
 
 DB 接続は 1 本で、`Mutex` で守っています。重い処理（取り込み、メッシュの読み込み、重複検出、ZIP 書き出し、サムネイル）は `spawn_blocking` で別スレッドに逃がし、メッシュの統計と重複のハッシュ計算は `rayon` で並列にしています。
 
